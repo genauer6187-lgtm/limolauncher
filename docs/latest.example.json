@@ -1,0 +1,11 @@
+{
+  "version": "PLATZHALTER_X.Y.Z",
+  "notes": "PLATZHALTER: Release Notes (werden in der App angezeigt)",
+  "pub_date": "PLATZHALTER_RFC3339_DATUM",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "PLATZHALTER_INHALT_DER_SIG_DATEI",
+      "url": "https://github.com/PLATZHALTER_OWNER/PLATZHALTER_REPO/releases/download/vX.Y.Z/LimoLauncher_X.Y.Z_x64-setup.exe"
+    }
+  }
+}

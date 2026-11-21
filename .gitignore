@@ -1,0 +1,10 @@
+node_modules
+dist
+src-tauri/target
+src-tauri/gen
+# Signierschlüssel dürfen NIE ins Repository:
+*.key
+*.key.pub.bak
+.env
+.env.*
+.tauri/

@@ -1,0 +1,18 @@
+{
+  "name": "LimoLauncher Neon Green",
+  "colors": {
+    "background": "#02090B",
+    "panel": "#031114",
+    "panelBorder": "#00D27A",
+    "greenPrimary": "#00E84B",
+    "limeAccent": "#89FF1F",
+    "greenGlow": "#00FF44",
+    "cyanAccent": "#00E5D7",
+    "textPrimary": "#F2F8FA",
+    "textSecondary": "#9CB8C3",
+    "warning": "#FFBE29",
+    "error": "#FF394C",
+    "info": "#1DB0FF"
+  },
+  "notes": "Dark voxel launcher theme. Use subtle glow rather than overglow. UI text should remain outside PNG button skins."
+}

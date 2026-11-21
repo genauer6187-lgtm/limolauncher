@@ -1,0 +1,39 @@
+[package]
+name = "limolauncher"
+version = "0.1.0"
+description = "LimoLauncher – Minecraft Java Launcher"
+edition = "2021"
+rust-version = "1.90"
+
+[lib]
+name = "limolauncher_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
+tauri-plugin-store = "2"
+tauri-plugin-http = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri-plugin-opener = "2"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls", "http2"] }
+tokio = { version = "1", features = ["fs", "io-util", "sync", "time", "process", "macros", "net", "rt-multi-thread"] }
+futures-util = "0.3"
+sha1 = "0.10"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+# Refresh-Token landet im Windows-Anmeldeinformationsspeicher (nie im Klartext in einer Datei)
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
