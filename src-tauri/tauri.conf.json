@@ -27,7 +27,9 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "createUpdaterArtifacts": true,
     "publisher": "LimoLauncher",
     "shortDescription": "Minecraft Java Launcher",
@@ -41,18 +43,23 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["German", "English"],
+        "languages": [
+          "German",
+          "English"
+        ],
         "displayLanguageSelector": false
       }
     }
   },
   "plugins": {
     "updater": {
-      "pubkey": "PLATZHALTER_OEFFENTLICHER_SCHLUESSEL_AUS_TAURI_SIGNER_GENERATE",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQ2RjBCNUMxMTkxQjFCQUQKUldTdEd4c1p3Ylh3MWpyNTJrdTQxbnlqNFBacURqeUhid0ZYVTJIa1NtKzlETEFsSkdxd0piTDMK",
       "endpoints": [
-        "https://github.com/PLATZHALTER_OWNER/PLATZHALTER_REPO/releases/latest/download/latest.json"
+        "https://github.com/genauer6187-lgtm/limolauncher/releases/latest/download/latest.json"
       ],
-      "windows": { "installMode": "passive" }
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

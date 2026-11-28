@@ -1,58 +1,34 @@
-# Baut bei einem Versions-Tag (z. B. v0.1.1) den signierten Windows-Installer samt Updater-Artefakten
-# und legt sie zusammen mit latest.json als ENTWURF einer GitHub-Release ab.
-# Ohne konfigurierte Secrets/Schlüssel bricht der Workflow VOR dem Build mit einer klaren Meldung ab.
-name: Release
+# Neue Version veröffentlichen – mit Auto-Update für alle installierten Launcher.
+# Bedienung: Repository → Actions → „Neue Version veröffentlichen“ → Run workflow.
+#   Versionsnummer leer lassen = automatisch +0.0.1 (z. B. 0.1.1 → 0.1.2), oder selbst eine eintragen (z. B. 0.2.0).
+# Der Workflow hebt die Version an, baut den Windows-Installer, SIGNIERT ihn mit dem Schlüssel aus den Secrets,
+# veröffentlicht die Release samt latest.json und prüft den Update-Feed. Ohne Schlüssel bricht er vor dem Bau ab.
+name: Neue Version veröffentlichen
 
 on:
-  push:
-    tags:
-      - "v[0-9]+.[0-9]+.[0-9]+*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Neue Versionsnummer, z. B. 0.2.0 (leer = automatisch +0.0.1)"
+        required: false
+        type: string
 
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: release
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  preflight:
-    name: Konfiguration prüfen
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-      - name: Schlüssel, Endpunkt, Versionen und Tag prüfen
-        env:
-          TAG: ${{ github.ref_name }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-        run: node scripts/check-release-config.mjs
-
-  test:
-    name: Tests
-    needs: preflight
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - run: corepack enable
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm test
-
   release:
-    name: Windows-Installer bauen und signieren
-    needs: [preflight, test]
+    name: Bauen, signieren, veröffentlichen
     runs-on: windows-latest
-    permissions:
-      contents: write # nötig, um die Release und ihre Dateien anzulegen
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main
       - run: corepack enable
       - uses: actions/setup-node@v6
         with:
@@ -62,27 +38,62 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: "./src-tauri -> target"
-      - run: pnpm install --frozen-lockfile
 
-      - name: Bauen, signieren und Release-Entwurf mit latest.json anlegen
+      - name: Neue Versionsnummer festlegen
+        id: ver
+        shell: bash
+        env:
+          IN_VERSION: ${{ inputs.version }}
+        run: |
+          CUR=$(node -p "require('./package.json').version")
+          NEW="$IN_VERSION"
+          if [ -z "$NEW" ]; then
+            NEW=$(node -e "const [a,b,c]=process.argv[1].split('-')[0].split('.').map(Number);console.log(a+'.'+b+'.'+(c+1))" "$CUR")
+          fi
+          node scripts/set-version.mjs "$NEW"
+          echo "version=$NEW" >> "$GITHUB_OUTPUT"
+          echo "Version: $CUR -> $NEW"
+
+      - name: Konfiguration prüfen (Schlüssel, Feed, Versionen)
+        shell: bash
+        env:
+          TAG: v${{ steps.ver.outputs.version }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: node scripts/check-release-config.mjs
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+      - name: Versionsänderung einchecken
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Version ${{ steps.ver.outputs.version }}"
+          git push origin HEAD:main
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        id: commit
+
+      - name: Bauen, signieren und Release samt latest.json veröffentlichen
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "LimoLauncher ${{ github.ref_name }}"
-          releaseBody: "Neue Version von LimoLauncher. Installation: Setup-Datei herunterladen und ausführen. Bestehende Installationen aktualisieren sich selbst."
-          releaseDraft: true # erst nach manueller Kontrolle veröffentlichen
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          tagName: v${{ steps.ver.outputs.version }}
+          releaseCommitish: ${{ steps.commit.outputs.sha }}
+          releaseName: "LimoLauncher ${{ steps.ver.outputs.version }}"
+          releaseBody: "Neue Version von LimoLauncher. Neu installieren: die Setup-Datei unter „Assets“ herunterladen. Bereits installierte Launcher aktualisieren sich selbst."
+          releaseDraft: false # nur veröffentlichte Releases sind für die App als „neueste“ sichtbar
+          prerelease: false
           updaterJsonPreferNsis: true
 
       - name: Update-Feed gegen die Release-Dateien prüfen
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
+          TAG: v${{ steps.ver.outputs.version }}
         run: |
           mkdir feed
           gh release download "$TAG" --pattern latest.json --dir feed

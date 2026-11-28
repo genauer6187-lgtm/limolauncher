@@ -155,7 +155,7 @@ export function SettingsPage({ settings, errors, update, java, updater, controll
           <div className="account-row">
             <div>
               <strong>{hasSession ? (profile?.name ?? "Angemeldet") : "Nicht angemeldet"}</strong>
-              <p className="muted">{hasSession ? "Die Anmeldung ist im Windows-Anmeldeinformationsspeicher abgelegt – nie als Klartext-Datei." : "Du brauchst ein Microsoft-Konto mit Minecraft: Java Edition."}</p>
+              <p className="muted">{hasSession ? "✓ Minecraft: Java Edition wurde über deine Microsoft-Anmeldung bestätigt und wird bei jedem Start erneut geprüft. Die Anmeldung liegt im Windows-Anmeldeinformationsspeicher – nie als Klartext-Datei." : "Ob du Minecraft: Java Edition besitzt, lässt sich nur über die Anmeldung mit deinem Microsoft-Konto bestätigen. Dateien auf dem PC reichen dafür nicht."}</p>
             </div>
             {hasSession ? (
               <button className="btn btn-secondary" disabled={gameRunning} onClick={onLogout}>Abmelden</button>

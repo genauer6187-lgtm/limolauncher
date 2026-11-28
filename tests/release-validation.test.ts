@@ -15,14 +15,17 @@ const cargo = (v: string) => `[package]\nname = "x"\nversion = "${v}"\n\n[depend
 describe("Updater-Konfiguration", () => {
   it("akzeptiert eine vollständige Konfiguration", () => expect(validateUpdaterConfig(goodConf())).toEqual({ ok: true, problems: [] }));
   it("erkennt Platzhalter für Schlüssel und Endpunkt", () => {
-    const r = validateUpdaterConfig(shippedConf);
+    const placeholder = JSON.parse(JSON.stringify(shippedConf));
+    placeholder.plugins.updater.pubkey = "PLATZHALTER_OEFFENTLICHER_SCHLUESSEL";
+    placeholder.plugins.updater.endpoints = ["https://github.com/PLATZHALTER_OWNER/PLATZHALTER_REPO/releases/latest/download/latest.json"];
+    const r = validateUpdaterConfig(placeholder);
     expect(r.ok).toBe(false);
     expect(r.problems.some((p) => p.includes("pubkey"))).toBe(true);
     expect(r.problems.some((p) => p.includes("Endpunkt"))).toBe(true);
   });
-  it("die ausgelieferte Konfiguration hat außer den Platzhaltern keine Fehler", () => {
-    const rest = validateUpdaterConfig(shippedConf).problems.filter((p) => !/Platzhalter/.test(p));
-    expect(rest).toEqual([]);
+  it("die ausgelieferte Konfiguration ist vollständig (echter Schlüssel, GitHub-Feed per HTTPS)", () => {
+    expect(validateUpdaterConfig(shippedConf)).toEqual({ ok: true, problems: [] });
+    expect(shippedConf.plugins.updater.endpoints[0]).toMatch(/^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/latest\/download\/latest\.json$/);
   });
   it("lehnt HTTP, fehlende Artefakte und Dateipfade als Schlüssel ab", () => {
     const http = goodConf(); http.plugins.updater.endpoints = ["http://example.com/latest.json"];

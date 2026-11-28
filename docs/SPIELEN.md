@@ -22,6 +22,10 @@ LimoLauncher meldet sich **nur** über die offizielle Microsoft-/Xbox-/Minecraft
 
 Der Refresh-Token liegt im **Windows-Anmeldeinformationsspeicher**, nie als Datei. Im Launcher gespeichert wird nur dein Anzeigename.
 
+## Besitz von Minecraft wird nur über Microsoft bestätigt
+
+Ob du Minecraft: Java Edition besitzt, kann **nur** die Anmeldung mit deinem Microsoft-Konto bestätigen. Vorhandene Minecraft-Ordner oder Dateien auf dem PC beweisen nichts und werden nicht als Nachweis akzeptiert. Der Launcher prüft den Besitz **bei jedem Start** neu über die Minecraft-Dienste; ohne Lizenz wird das Spiel nicht gestartet.
+
 ## Ehrlicher Teststand
 
 | Teil | Stand |

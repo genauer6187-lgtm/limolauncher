@@ -11,7 +11,7 @@ Eigener Minecraft-Java-Launcher für Windows 10/11 (x64) – Tauri 2 + React + T
 | Einstellungen (RAM mit Grenzen, Java-Pfad, Speicherort, Auflösung) – persistent, validiert | ✔ |
 | Offizielles Mojang-Versionsmanifest, Zwischenspeicher, Offline-Anzeige | ✔ |
 | Java-Erkennung (`java -version`, Windows ohne Konsolenfenster) | ✔ |
-| **Selbst-Update des Launchers** (signiert, HTTPS, Fortschritt, Neustart nur mit Zustimmung) | ✔ Code + Tests · Feed/Schlüssel noch einzurichten, **nicht Ende-zu-Ende getestet** → `docs/AUTO_UPDATE.md` |
+| **Selbst-Update des Launchers** (signiert, HTTPS, Fortschritt, Neustart nur mit Zustimmung) | ✔ Code + Tests · Schlüssel und Feed-Adresse eingerichtet · **Feed muss öffentlich sein, Ende-zu-Ende-Test steht aus** → `docs/AUTO_UPDATE.md` |
 | Release-Pipeline (GitHub Actions → signierter NSIS-Installer + `latest.json`) | ✔ geschrieben · noch nie gelaufen |
 | Instanzen, Vanilla-Installation (inkl. Mojang-Java-Runtime, SHA-1-geprüft, Abbruch/Wiederaufnahme) | ✔ Code + Tests gegen Mock-Server · echte Mojang-Server **nicht getestet** |
 | Spielstart | ✔ Code + Tests (Fake-Java) · echtes Minecraft **nicht getestet** |
