@@ -1,6 +1,7 @@
 //! Ende-zu-Ende-Tests gegen einen lokalen Mock-Server, der das echte Mojang-Format ausliefert
 //! (Manifest, Versions-JSON, Asset-Index, Bibliotheken, Natives, Java-Runtime). Kein Zugriff auf echte Mojang-Server.
 use crate::install::{install_version, is_installed, list_installed, runtime_platform, Endpoints, Paths};
+#[cfg(unix)]
 use crate::launch::{prepare, redacted_command, spawn, tail_log, Auth, LaunchParams};
 use crate::mc::Env;
 use crate::net::{sha1_hex, Net, Progress, ProgressEvent};
@@ -158,9 +159,11 @@ fn capture() -> (Arc<Progress>, Arc<Mutex<Vec<ProgressEvent>>>) {
     let e2 = events.clone();
     (Progress::new(move |e| e2.lock().unwrap().push(e)), events)
 }
+#[cfg(unix)]
 fn params(fullscreen: bool) -> LaunchParams {
     LaunchParams { instance: "test-inst".into(), version_id: VID.into(), ram_min_mb: 1024, ram_max_mb: 2048, java_path: None, width: 1280, height: 720, fullscreen }
 }
+#[cfg(unix)]
 fn auth() -> Auth {
     Auth { name: "Steve".into(), uuid: "uuid-1".into(), access_token: "SECRET-TOKEN-123456".into() }
 }
@@ -266,6 +269,8 @@ fn only_official_hosts_are_allowed() {
     }
 }
 
+// Fake-Java ist ein Shell-Skript: nur unter Linux/macOS lauffähig (Windows nutzt javaw.exe)
+#[cfg(unix)]
 #[tokio::test]
 async fn launch_builds_the_right_command_and_protects_the_token() {
     let m = Mock::start().await;
@@ -305,6 +310,8 @@ async fn launch_builds_the_right_command_and_protects_the_token() {
     let _ = std::fs::remove_dir_all(root);
 }
 
+// Fake-Java ist ein Shell-Skript: nur unter Linux/macOS lauffähig (Windows nutzt javaw.exe)
+#[cfg(unix)]
 #[tokio::test]
 async fn launch_rejects_unsafe_input() {
     let m = Mock::start().await;
