@@ -7,7 +7,7 @@ Du musst nichts auf deinem PC installieren. GitHub baut die Setup-Datei auf eine
 3. Auf der leeren Repository-Seite **uploading an existing file** anklicken. Den entpackten Inhalt des Ordners `limolauncher` in das Fenster ziehen (Ordner `.github`, `src`, `src-tauri`, `tests`, `docs`, `scripts`, `public` und alle Einzeldateien). GitHub erlaubt ca. 100 Dateien pro Upload – klappt es nicht, in zwei Teilen hochladen (erst `src` und `src-tauri`, dann der Rest). Unten **Commit changes**.
 4. Oben auf **Actions** → links **Windows-Installer bauen** → **Run workflow** → grüner Knopf. (Beim ersten Mal ggf. „I understand my workflows, enable them“ bestätigen.)
 5. Warten (10–25 Minuten). Ein grüner Haken heißt fertig.
-6. Auf den Lauf klicken, ganz unten unter **Artifacts** auf **LimoLauncher-Windows-Installer** klicken, die ZIP entpacken und die `…-setup.exe` doppelklicken.
+6. Rechts auf der Startseite des Repositorys auf **Releases** klicken, die neueste Version öffnen und unter **Assets** die `…-setup.exe` herunterladen und doppelklicken. (Alternativ: auf dem Lauf unten unter **Artifacts**.) Dort gibt es auch **Source code (zip)**.
 
 Bei rotem Kreuz: auf den Lauf klicken, den roten Schritt öffnen und die Fehlermeldung kopieren oder fotografieren.
 
