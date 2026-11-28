@@ -57,6 +57,13 @@ describe("Feed (latest.json)", () => {
     expect(validateFeed({ ...feed, platforms: { "windows-x86_64": { ...p, signature: "" } } }).ok).toBe(false);
     expect(validateFeed({ ...feed, platforms: { "windows-x86_64": { ...p, url: p.url.replace("https", "http") } } }).ok).toBe(false);
   });
+  it("erkennt GitHub-API-Links aus privaten Repositories", () => {
+    const feed = goodFeed();
+    const p = (feed.platforms as any)["windows-x86_64"];
+    const r = validateFeed({ ...feed, platforms: { "windows-x86_64": { ...p, url: "https://api.github.com/repos/o/r/releases/assets/805770244" } } });
+    expect(r.ok).toBe(false);
+    expect(r.problems.join()).toMatch(/PRIVATE/);
+  });
   it("erkennt Verweise auf nicht vorhandene Release-Dateien", () =>
     expect(validateFeed(goodFeed(), { assetNames: ["anderes.exe"] }).problems.join()).toMatch(/existiert nicht/));
 });

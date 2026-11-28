@@ -130,7 +130,9 @@ export function validateFeed(feed, opts = {}) {
     }
     if (url) {
       if (url.protocol !== "https:") problems.push("Download-URL muss HTTPS nutzen.");
-      if (!/\.(exe|msi)$/i.test(url.pathname)) problems.push("Download-URL zeigt nicht auf einen Windows-Installer (.exe/.msi).");
+      if (url.hostname === "api.github.com" && /\/releases\/assets\/\d+$/.test(url.pathname))
+        problems.push("Download-URL ist ein GitHub-API-Link (typisch für PRIVATE Repositories) und funktioniert ohne Anmeldung nicht: Repository öffentlich stellen und neu veröffentlichen.");
+      else if (!/\.(exe|msi)$/i.test(url.pathname)) problems.push("Download-URL zeigt nicht auf einen Windows-Installer (.exe/.msi).");
       if (opts.assetNames) {
         const name = decodeURIComponent(url.pathname.split("/").pop() ?? "");
         if (!opts.assetNames.includes(name))
