@@ -21,6 +21,7 @@ struct AppState {
     installing: AtomicBool,
     install_cancel: AtomicBool,
     login_cancel: Arc<AtomicBool>,
+    pending_login: tokio::sync::Mutex<Option<auth::PendingLogin>>,
     game_running: Arc<AtomicBool>,
 }
 
@@ -108,18 +109,24 @@ fn check_client_id(id: &str) -> Result<(), String> {
     }
 }
 
+/// Schritt 1: lokalen Empfänger starten und die Microsoft-Anmeldeadresse liefern (das Frontend öffnet sie im Browser).
 #[tauri::command]
-async fn ms_login_start(client_id: String) -> Result<auth::DeviceCode, String> {
-    check_client_id(&client_id)?;
-    auth::start_device_code(&auth::client()?, &client_id).await
-}
-
-#[tauri::command]
-async fn ms_login_finish(state: State<'_, AppState>, client_id: String, device_code: auth::DeviceCode) -> Result<auth::Profile, String> {
+async fn ms_login_start(state: State<'_, AppState>, client_id: String) -> Result<auth::LoginStart, String> {
     check_client_id(&client_id)?;
     state.login_cancel.store(false, Ordering::SeqCst);
+    let (pending, start) = auth::begin_login(&client_id).await?;
+    *state.pending_login.lock().await = Some(pending);
+    Ok(start)
+}
+
+/// Schritt 2: auf die Rückkehr aus dem Browser warten, Token tauschen, Minecraft-Besitz über das Profil prüfen.
+#[tauri::command]
+async fn ms_login_finish(state: State<'_, AppState>, client_id: String) -> Result<auth::Profile, String> {
+    check_client_id(&client_id)?;
+    let pending = state.pending_login.lock().await.take().ok_or("Es wurde keine Anmeldung gestartet.")?;
     let http = auth::client()?;
-    let tokens = auth::poll_device_code(&http, &client_id, &device_code, &state.login_cancel).await?;
+    let code = auth::wait_for_code(&pending, &state.login_cancel).await?;
+    let tokens = auth::exchange_code(&http, &client_id, &code, &pending.redirect_uri, &pending.verifier).await?;
     let session = auth::minecraft_login(&http, &tokens.access_token).await?;
     let refresh = tokens.refresh_token.ok_or("Microsoft lieferte kein Refresh-Token (Berechtigung offline_access fehlt).")?;
     secret::set(RT_TOKEN, &refresh).map_err(|e| format!("Anmeldung konnte nicht sicher gespeichert werden: {e}"))?;

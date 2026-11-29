@@ -8,12 +8,8 @@ export interface InstallProgress {
   filesDone: number;
   filesTotal: number;
 }
-export interface DeviceCode {
-  deviceCode: string;
-  userCode: string;
-  verificationUri: string;
-  expiresIn: number;
-  interval: number;
+export interface LoginStart {
+  authUrl: string;
 }
 export interface Profile {
   name: string;
@@ -53,8 +49,8 @@ export const launcher = {
   installVersion: (versionId: string, dataDir: string): Promise<void> => invoke("install_version", { versionId, dataDir: dataDir || null }),
   cancelInstall: (): Promise<void> => invoke("cancel_install"),
   onInstallProgress: (cb: (p: InstallProgress) => void) => listen<InstallProgress>("install-progress", cb),
-  msLoginStart: (clientId: string): Promise<DeviceCode> => invoke("ms_login_start", { clientId }),
-  msLoginFinish: (clientId: string, deviceCode: DeviceCode): Promise<Profile> => invoke("ms_login_finish", { clientId, deviceCode }),
+  msLoginStart: (clientId: string): Promise<LoginStart> => invoke("ms_login_start", { clientId }),
+  msLoginFinish: (clientId: string): Promise<Profile> => invoke("ms_login_finish", { clientId }),
   msLoginCancel: (): Promise<void> => invoke("ms_login_cancel"),
   msHasSession: async (): Promise<boolean> => (isTauri() ? invoke<boolean>("ms_has_session") : false),
   msLogout: async (): Promise<void> => {

@@ -165,12 +165,12 @@ export function SettingsPage({ settings, errors, update, java, updater, controll
           </div>
           <hr />
           <TextField id="ms-client" label="Microsoft-Client-ID (Azure-App)" value={settings.msClientId} placeholder="z. B. 0b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0" error={errors.msClientId} hint="Öffentliche App-Kennung, kein Passwort. Ohne sie ist keine Anmeldung möglich." onCommit={(v) => update((s) => ({ ...s, msClientId: v }))} />
-          <p><strong>So richtest du die Anmeldung einmalig ein:</strong></p>
+          <p><strong>Einmalige Einrichtung</strong> (danach meldest du dich nur noch per Klick im Browser an – ohne Code):</p>
           <ol className="guide">
-            <li>Im Azure-Portal unter „App-Registrierungen“ eine neue App anlegen (Kontotyp inkl. persönlicher Microsoft-Konten, Umleitungs-URI leer lassen).</li>
-            <li>Unter „Authentifizierung“ die Option „Öffentliche Clientflows zulassen“ auf Ja stellen.</li>
-            <li>Die „Anwendungs-(Client-)ID“ oben einfügen.</li>
-            <li><strong>Wichtig:</strong> Mojang muss die Client-ID für die Minecraft-Dienste freigeben, sonst wird die Anmeldung mit „Invalid app registration“ abgelehnt. Antrag über das offizielle Formular.</li>
+            <li>Azure-Portal öffnen → <strong>App-Registrierungen → Neue Registrierung</strong>. Name frei wählen, Kontotyp mit <strong>persönlichen Microsoft-Konten</strong>.</li>
+            <li>Unter <strong>Authentifizierung → Plattform hinzufügen → Mobil- und Desktopanwendungen</strong> die Umleitungsadresse <code>http://localhost</code> eintragen. Dort außerdem <strong>„Öffentliche Clientflows zulassen“ = Ja</strong>.</li>
+            <li>Auf der Übersichtsseite die <strong>Anwendungs-(Client-)ID</strong> kopieren und oben einfügen.</li>
+            <li><strong>Wichtig:</strong> Mojang muss die ID einmal freigeben (Formular unten). Vorher lehnen die Minecraft-Dienste die Anmeldung ab. Das lässt sich nicht umgehen.</li>
           </ol>
           <div className="row-btns">
             <button className="btn btn-secondary btn-sm" onClick={() => void launcher.openUrl("https://aka.ms/mce-reviewappid").catch(() => undefined)}>Freigabe bei Mojang beantragen</button>

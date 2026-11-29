@@ -12,13 +12,14 @@ Dateien liegen standardmäßig unter `%APPDATA%\com.limolauncher.desktop\minecra
 
 ## Anmeldung einrichten (einmalig, nötig zum Spielen)
 
-LimoLauncher meldet sich **nur** über die offizielle Microsoft-/Xbox-/Minecraft-Anmeldung an (Gerätecode: Code im Browser eingeben, es wird nie ein Passwort abgefragt). Dafür braucht jeder Launcher eine eigene Azure-App-Registrierung:
+LimoLauncher meldet sich **nur** über die offizielle Microsoft-Anmeldung an: Knopf „Mit Microsoft anmelden“ → der **Browser** öffnet die normale Microsoft-Seite → du meldest dich an → du landest automatisch wieder im Launcher. Es gibt keinen Code zum Abtippen, und es wird nie ein Passwort abgefragt.
 
-1. Azure-Portal → *App-Registrierungen* → *Neue Registrierung*. Kontotyp: *Konten in einem beliebigen Organisationsverzeichnis und persönliche Microsoft-Konten* (oder nur persönliche Konten). Umleitungs-URI leer lassen.
-2. *Authentifizierung* → **Öffentliche Clientflows zulassen = Ja**.
-3. *Anwendungs-(Client-)ID* kopieren und in LimoLauncher unter *Einstellungen → Konto* einfügen.
-4. **Freigabe durch Mojang beantragen** (Formular: <https://aka.ms/mce-reviewappid>). Solange die ID nicht freigegeben ist, lehnen die Minecraft-Dienste die Anmeldung mit „Invalid app registration“ ab – das ist eine Vorgabe von Mojang, die kein Launcher umgehen kann. Die Freigabe kann dauern.
-5. In LimoLauncher: *Mit Microsoft anmelden* → Code eingeben → fertig. Das Konto braucht **Minecraft: Java Edition**.
+Einmalig nötig (lässt sich nicht umgehen, das schreibt Microsoft/Mojang jedem Launcher vor): eine **eigene App-Registrierung** und deren **Freigabe durch Mojang**.
+
+1. Azure-Portal → *App-Registrierungen* → *Neue Registrierung*. Kontotyp mit **persönlichen Microsoft-Konten**.
+2. *Authentifizierung* → *Plattform hinzufügen* → **Mobil- und Desktopanwendungen** → Umleitungsadresse **`http://localhost`** eintragen. Dort **„Öffentliche Clientflows zulassen“ = Ja**.
+3. *Anwendungs-(Client-)ID* kopieren und im Launcher unter *Einstellungen → Konto* einfügen (nur einmal).
+4. **Freigabe bei Mojang beantragen**: <https://aka.ms/mce-reviewappid>. Bis zur Freigabe lehnen die Minecraft-Dienste die Anmeldung mit „Invalid app registration“ ab. Die Freigabe kann dauern.
 
 Der Refresh-Token liegt im **Windows-Anmeldeinformationsspeicher**, nie als Datei. Im Launcher gespeichert wird nur dein Anzeigename.
 
@@ -32,7 +33,7 @@ Ob du Minecraft: Java Edition besitzt, kann **nur** die Anmeldung mit deinem Mic
 |---|---|
 | Installation: Download, SHA-1-Prüfung, Wiederholung, Abbruch, Wiederaufnahme, Natives, Java-Runtime | ✔ getestet gegen einen lokalen Mock-Server im echten Mojang-Format (Rust-Tests) |
 | Startbefehl (Klassenpfad, Speicher, Auflösung, Logging, Token-Schutz) | ✔ getestet; Fake-Java prüft die übergebenen Argumente |
-| Anmeldung (Microsoft → Xbox → XSTS → Minecraft), Fehlertexte | ⚠ nach den offiziellen/dokumentierten Schnittstellen gebaut, Antwort-Auswertung getestet – **nicht gegen echte Server getestet** (kein Konto, keine freigegebene Client-ID) |
+| Anmeldung im Browser (PKCE, Microsoft → Xbox → XSTS → Minecraft), Fehlertexte | ⚠ nach den offiziellen/dokumentierten Schnittstellen gebaut, Antwort-Auswertung getestet – **nicht gegen echte Server getestet** (kein Konto, keine freigegebene Client-ID) |
 | Download von den echten Mojang-Servern, echter Spielstart mit echtem Minecraft | ⚠ **nicht getestet** (in meiner Umgebung kein Zugriff, kein Windows) |
 | Windows-spezifischer Code (Anmeldeinformationsspeicher, unsichtbares Prozessfenster) | ⚠ nur auf Linux kompiliert/getestet – die Windows-Teile kompiliert erst die CI (`ci.yml`) |
 | Mod-Loader, Mods, Shader, Ressourcenpakete, Versionen vor 1.6 | ✘ noch nicht verfügbar |

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog, ProgressBar, formatMb } from "./ui";
-import { launcher, message, type DeviceCode, type InstallProgress, type Profile } from "../services/launcher";
+import { launcher, message, type InstallProgress, type Profile } from "../services/launcher";
 import { progressPercent } from "../services/play";
 import { createInstance, validateInstanceName, type Instance } from "../services/instances";
 import type { VersionData } from "../services/versions";
@@ -26,22 +26,22 @@ export function InstallDialog({ versionId, progress, error, onCancel, onClose }:
   );
 }
 
-type LoginState = { step: "starting" } | { step: "waiting"; code: DeviceCode } | { step: "error"; text: string };
+type LoginState = { step: "starting" } | { step: "waiting"; url: string } | { step: "error"; text: string };
 
 export function LoginDialog({ clientId, onSuccess, onClose }: { clientId: string; onSuccess: (p: Profile) => void; onClose: () => void }) {
   const [state, setState] = useState<LoginState>({ step: "starting" });
   const [attempt, setAttempt] = useState(0);
-  const [copied, setCopied] = useState(false);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
     setState({ step: "starting" });
     void (async () => {
       try {
-        const code = await launcher.msLoginStart(clientId);
+        const { authUrl } = await launcher.msLoginStart(clientId);
         if (!alive.current) return;
-        setState({ step: "waiting", code });
-        const profile = await launcher.msLoginFinish(clientId, code);
+        setState({ step: "waiting", url: authUrl });
+        await launcher.openUrl(authUrl).catch(() => undefined); // Browser öffnet die normale Microsoft-Anmeldeseite
+        const profile = await launcher.msLoginFinish(clientId);
         if (alive.current) onSuccess(profile);
       } catch (e) {
         const m = message(e);
@@ -61,25 +61,19 @@ export function LoginDialog({ clientId, onSuccess, onClose }: { clientId: string
         <p className="notice notice-err">{state.text}</p>
       </Dialog>
     );
-  if (state.step === "starting")
-    return (
-      <Dialog title="Mit Microsoft anmelden" onClose={onClose} actions={<button className="btn btn-ghost" onClick={onClose}>Abbrechen</button>}>
-        <p role="status">Anmeldecode wird angefordert …</p>
-      </Dialog>
-    );
-  const { code } = state;
   return (
     <Dialog title="Mit Microsoft anmelden" onClose={onClose} actions={<button className="btn btn-ghost" onClick={onClose}>Abbrechen</button>}>
-      <ol className="steps">
-        <li>Öffne die Anmeldeseite von Microsoft.</li>
-        <li>Gib dort diesen Code ein und melde dich mit deinem Minecraft-Konto an:</li>
-      </ol>
-      <div className="code-box" aria-live="polite">{code.userCode}</div>
-      <div className="row-btns">
-        <button className="btn btn-primary" onClick={() => void launcher.openUrl(code.verificationUri).catch(() => undefined)}>Anmeldeseite öffnen</button>
-        <button className="btn btn-secondary" onClick={() => void navigator.clipboard?.writeText(code.userCode).then(() => setCopied(true))}>{copied ? "Kopiert ✓" : "Code kopieren"}</button>
-      </div>
-      <p className="muted" role="status">Warte auf deine Bestätigung … (Seite: {code.verificationUri.replace("https://", "")})</p>
+      {state.step === "starting" ? (
+        <p role="status">Anmeldung wird vorbereitet …</p>
+      ) : (
+        <>
+          <p role="status">Der Browser wurde geöffnet. Melde dich dort mit deinem Microsoft-Konto an – danach kommst du automatisch hierher zurück.</p>
+          <div className="row-btns">
+            <button className="btn btn-secondary" onClick={() => void launcher.openUrl(state.url).catch(() => undefined)}>Anmeldeseite erneut öffnen</button>
+          </div>
+          <p className="muted">Es wird nie dein Passwort abgefragt. Mit der Anmeldung wird gleichzeitig bestätigt, dass du Minecraft: Java Edition besitzt.</p>
+        </>
+      )}
     </Dialog>
   );
 }
