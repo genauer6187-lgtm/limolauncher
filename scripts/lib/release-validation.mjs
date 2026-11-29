@@ -170,3 +170,22 @@ export function checkReleaseConfig({ conf, packageJson, cargoToml, tag, env = {}
     problems.push(`Update-Endpunkt zeigt auf ${gh[1]}/${gh[2]}, der Build läuft aber in ${env.GITHUB_REPOSITORY}.`);
   return { ok: problems.length === 0, problems };
 }
+
+/**
+ * tauri-action schreibt GitHub-API-Links (…/releases/assets/<id>) in den Feed. Direkte Download-Links
+ * (…/releases/download/<tag>/<datei>) sind robuster (kein API-Limit). Ersetzt die Links anhand der Asset-Liste
+ * (`gh release view --json assets`: je Eintrag `apiUrl`, `url`).
+ * @param {any} feed @param {{apiUrl:string, url:string}[]} assets @returns {{feed:any, changed:number}}
+ */
+export function rewriteFeedUrls(feed, assets) {
+  const byApi = new Map(assets.map((a) => [a.apiUrl, a.url]));
+  let changed = 0;
+  for (const p of Object.values(feed?.platforms ?? {})) {
+    const direct = byApi.get(p?.url);
+    if (direct) {
+      p.url = direct;
+      changed++;
+    }
+  }
+  return { feed, changed };
+}

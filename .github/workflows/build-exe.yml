@@ -28,6 +28,8 @@ jobs:
           workspaces: "./src-tauri -> target"
       - run: pnpm install --frozen-lockfile
       - name: Installer bauen
+        env:
+          VITE_MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID }}
         run: pnpm build:local
       - name: Installer als Download bereitstellen
         uses: actions/upload-artifact@v4

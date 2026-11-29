@@ -14,6 +14,7 @@ import { VersionsPage } from "./pages/Versions";
 import type { Instance } from "./services/instances";
 import { launcher, message } from "./services/launcher";
 import { isAuthError, nextPlayStep, stripAuth } from "./services/play";
+import { BUILTIN_CLIENT_ID, resolveClientId } from "./services/authConfig";
 import type { McVersion } from "./services/versions";
 
 type DialogState =
@@ -42,10 +43,11 @@ export default function App() {
   const onChecked = useCallback((ts: number) => update((s) => ({ ...s, updates: { ...s.updates, lastCheckedAt: ts } }), true), [update]);
   const { state: up, controller } = useUpdater(settings, onChecked);
 
+  const clientId = resolveClientId(BUILTIN_CLIENT_ID, settings?.msClientId ?? "");
   const selected: Instance | undefined = instances.find((i) => i.id === settings?.selectedInstance) ?? instances[0];
   // aktuelle Werte für asynchrone Abläufe (nach Installation/Anmeldung ist `state` sonst veraltet)
-  const live = useRef({ settings, selected, hasSession: account.hasSession, installed });
-  live.current = { settings, selected, hasSession: account.hasSession, installed };
+  const live = useRef({ settings, selected, hasSession: account.hasSession, installed, clientId });
+  live.current = { settings, selected, hasSession: account.hasSession, installed, clientId };
 
   const closeDialog = useCallback(() => setDialog(null), []);
   const openSettings = (tab: Tab) => {
@@ -67,7 +69,7 @@ export default function App() {
     if (!s || !inst) return;
     const step = nextPlayStep({
       installed: override?.installed ?? live.current.installed.has(inst.versionId),
-      hasClientId: !!s.msClientId,
+      hasClientId: !!live.current.clientId,
       hasSession: override?.hasSession ?? live.current.hasSession,
     });
     if (step === "install") {
@@ -78,7 +80,7 @@ export default function App() {
       setDialog({ kind: "login" });
     } else {
       try {
-        await launcher.launchGame(s.dataDir, s.msClientId, { instance: inst.id, versionId: inst.versionId, ramMinMb: s.ramMinMb, ramMaxMb: s.ramMaxMb, javaPath: s.javaPath || null, width: s.resolution.width, height: s.resolution.height, fullscreen: s.resolution.fullscreen });
+        await launcher.launchGame(s.dataDir, live.current.clientId, { instance: inst.id, versionId: inst.versionId, ramMinMb: s.ramMinMb, ramMaxMb: s.ramMaxMb, javaPath: s.javaPath || null, width: s.resolution.width, height: s.resolution.height, fullscreen: s.resolution.fullscreen });
       } catch (e) {
         const m = message(e);
         if (isAuthError(m)) {
@@ -127,7 +129,7 @@ export default function App() {
           </div>
         )}
         {page === "versions" && <VersionsPage versions={versions} installed={installed} onInstall={onInstallClick} />}
-        {page === "settings" && <SettingsPage key={settingsTab.key} initialTab={settingsTab.tab} settings={settings} errors={errors} update={update} java={java} updater={up} controller={controller} onRestart={() => setDialog({ kind: "restart" })} profile={account.profile} hasSession={account.hasSession} gameRunning={game.running} onLogin={() => setDialog({ kind: "login" })} onLogout={() => void account.signOut()} />}
+        {page === "settings" && <SettingsPage key={settingsTab.key} initialTab={settingsTab.tab} settings={settings} errors={errors} update={update} java={java} updater={up} controller={controller} onRestart={() => setDialog({ kind: "restart" })} profile={account.profile} hasSession={account.hasSession} gameRunning={game.running} clientReady={!!clientId} onLogin={() => setDialog(clientId ? { kind: "login" } : { kind: "client-id" })} onLogout={() => void account.signOut()} />}
         {(page === "mods" || page === "shaders" || page === "resourcepacks") && <UnavailablePage id={page} />}
       </main>
       {showRail && <Rail versions={versions} installed={installed} onInstall={onInstallClick} onShowAll={() => setPage("versions")} />}
@@ -138,11 +140,11 @@ export default function App() {
         <CreateInstanceDialog versions={versionData} installed={installed} existing={instances} defaultVersion={dialog.version} onClose={closeDialog} onCreate={(i) => { addInstance(i); selectInstance(i.id); setDialog(null); }} />
       )}
       {dialog?.kind === "login" && (
-        <LoginDialog clientId={settings.msClientId} onClose={closeDialog} onSuccess={(p) => { account.signedIn(p); setDialog(null); void play({ hasSession: true }); }} />
+        <LoginDialog clientId={clientId} onClose={closeDialog} onSuccess={(p) => { account.signedIn(p); setDialog(null); void play({ hasSession: true }); }} />
       )}
       {dialog?.kind === "client-id" && (
-        <Dialog title="Microsoft-Anmeldung einrichten" onClose={closeDialog} actions={<><button className="btn btn-ghost" onClick={closeDialog}>Später</button><button className="btn btn-primary" onClick={() => { setDialog(null); openSettings("account"); }}>Zu den Einstellungen</button></>}>
-          <p>Minecraft starten geht nur mit einem Microsoft-Konto, das Minecraft: Java Edition besitzt. Dafür braucht LimoLauncher einmalig eine eigene Client-ID (Azure-App), die Mojang freigeben muss. Die Anleitung steht unter Einstellungen → Konto. Die Installation ist schon fertig.</p>
+        <Dialog title="Anmeldung noch nicht freigeschaltet" onClose={closeDialog} actions={<button className="btn btn-primary" onClick={closeDialog}>Verstanden</button>}>
+          <p>Zum Starten von Minecraft ist die Anmeldung mit deinem Microsoft-Konto nötig. In dieser Version ist sie noch nicht freigeschaltet, weil Mojang die App-Kennung von LimoLauncher erst freigeben muss. Die Installation von Minecraft ist schon fertig. Sobald die Anmeldung freigeschaltet ist, reicht ein Klick auf „Mit Microsoft anmelden“.</p>
         </Dialog>
       )}
       {dialog?.kind === "error" && (

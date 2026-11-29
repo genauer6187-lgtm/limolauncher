@@ -80,6 +80,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          VITE_MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID }} # App-Kennung der Microsoft-Anmeldung (GitHub-Variable, kein Geheimnis)
         with:
           tagName: v${{ steps.ver.outputs.version }}
           releaseCommitish: ${{ steps.commit.outputs.sha }}
@@ -89,7 +90,7 @@ jobs:
           prerelease: false
           updaterJsonPreferNsis: true
 
-      - name: Update-Feed gegen die Release-Dateien prüfen
+      - name: Feed auf direkte Download-Links umstellen
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -97,5 +98,15 @@ jobs:
         run: |
           mkdir feed
           gh release download "$TAG" --pattern latest.json --dir feed
+          gh release view "$TAG" --json assets > feed/assets.json
+          node scripts/fix-feed.mjs feed/latest.json feed/assets.json
+          gh release upload "$TAG" feed/latest.json --clobber
+
+      - name: Update-Feed prüfen (inkl. anonymem Download)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ steps.ver.outputs.version }}
+        run: |
           gh release view "$TAG" --json assets --jq '.assets[].name' > feed/assets.txt
-          node scripts/verify-feed.mjs feed/latest.json --version "${TAG#v}" --assets feed/assets.txt
+          node scripts/verify-feed.mjs feed/latest.json --version "${TAG#v}" --assets feed/assets.txt --download-check

@@ -21,4 +21,14 @@ if (!result.ok) {
   for (const p of result.problems) console.error(`  • ${p}`);
   process.exit(1);
 }
+if (args.includes("--download-check")) {
+  // Wie die App: Datei OHNE Anmeldung laden und prüfen, dass es ein Windows-Programm ist ("MZ") und plausibel groß.
+  for (const [target, p] of Object.entries(feed.platforms)) {
+    const res = await fetch(p.url, { headers: { Accept: "application/octet-stream" }, redirect: "follow" });
+    const buf = new Uint8Array(await res.arrayBuffer());
+    const ok = res.ok && buf.length > 1_000_000 && buf[0] === 0x4d && buf[1] === 0x5a;
+    if (!ok) { console.error(`✖ Anonymer Download für ${target} fehlgeschlagen (HTTP ${res.status}, ${buf.length} Bytes, Anfang ${buf[0]?.toString(16)} ${buf[1]?.toString(16)}).`); process.exit(1); }
+    console.log(`✔ Anonymer Download ${target}: ${(buf.length / 1048576).toFixed(1)} MB, gültiges Windows-Programm.`);
+  }
+}
 console.log(`✔ Update-Feed ist gültig (Version ${feed.version}, windows-x86_64, Signatur vorhanden).`);

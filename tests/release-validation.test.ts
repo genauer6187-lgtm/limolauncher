@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cargoVersion, checkReleaseConfig, validateFeed, validateUpdaterConfig } from "../scripts/lib/release-validation.mjs";
+import { cargoVersion, checkReleaseConfig, rewriteFeedUrls, validateFeed, validateUpdaterConfig } from "../scripts/lib/release-validation.mjs";
 import { fakePubkey, goodFeed } from "./helpers";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -66,6 +66,24 @@ describe("Feed (latest.json)", () => {
   });
   it("erkennt Verweise auf nicht vorhandene Release-Dateien", () =>
     expect(validateFeed(goodFeed(), { assetNames: ["anderes.exe"] }).problems.join()).toMatch(/existiert nicht/));
+});
+
+describe("Feed auf direkte Download-Links umstellen", () => {
+  const api = "https://api.github.com/repos/o/r/releases/assets/805770244";
+  const direct = "https://github.com/o/r/releases/download/v1.2.3/LimoLauncher_1.2.3_x64-setup.exe";
+  it("ersetzt API-Links durch direkte Links und der Feed wird gültig", () => {
+    const feed = goodFeed();
+    (feed.platforms as any)["windows-x86_64"].url = api;
+    (feed.platforms as any)["windows-x86_64-nsis"] = { signature: (feed.platforms as any)["windows-x86_64"].signature, url: api };
+    expect(validateFeed(feed).ok).toBe(false);
+    const r = rewriteFeedUrls(feed, [{ apiUrl: api, url: direct }, { apiUrl: "x", url: "y" }]);
+    expect(r.changed).toBe(2);
+    expect(validateFeed(r.feed, { expectedVersion: "1.2.3", assetNames: ["LimoLauncher_1.2.3_x64-setup.exe"] }).ok).toBe(true);
+  });
+  it("lässt unbekannte oder bereits direkte Links unverändert", () => {
+    const feed = goodFeed();
+    expect(rewriteFeedUrls(feed, [{ apiUrl: api, url: direct }]).changed).toBe(0);
+  });
 });
 
 describe("Release-Vorabprüfung", () => {

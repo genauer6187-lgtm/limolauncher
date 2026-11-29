@@ -10,18 +10,18 @@
 
 Dateien liegen standardmäßig unter `%APPDATA%\com.limolauncher.desktop\minecraft\` (änderbar unter *Einstellungen → Java & Speicher*): `versions`, `libraries`, `assets`, `runtime`, `instances\<name>`. Das Spiel-Log einer Instanz: `instances\<name>\logs\limolauncher-game.log`, der Startbefehl ohne Token: `…\logs\limolauncher-command.txt`.
 
-## Anmeldung einrichten (einmalig, nötig zum Spielen)
+## Anmeldung
 
-LimoLauncher meldet sich **nur** über die offizielle Microsoft-Anmeldung an: Knopf „Mit Microsoft anmelden“ → der **Browser** öffnet die normale Microsoft-Seite → du meldest dich an → du landest automatisch wieder im Launcher. Es gibt keinen Code zum Abtippen, und es wird nie ein Passwort abgefragt.
+Im Launcher gibt es nur den Knopf **„Mit Microsoft anmelden“**: Der Browser öffnet die normale Microsoft-Seite, du meldest dich an und landest automatisch wieder im Launcher. Kein Code zum Abtippen, kein Passwort im Launcher, **keine Einrichtung für Spieler**.
 
-Einmalig nötig (lässt sich nicht umgehen, das schreibt Microsoft/Mojang jedem Launcher vor): eine **eigene App-Registrierung** und deren **Freigabe durch Mojang**.
+Damit das funktioniert, braucht LimoLauncher **eine** von Mojang freigegebene App-Kennung. Die ist fest in die Version eingebaut. Ist sie noch nicht eingebaut, zeigt der Launcher ehrlich „Anmeldung noch nicht freigeschaltet“.
 
-1. Azure-Portal → *App-Registrierungen* → *Neue Registrierung*. Kontotyp mit **persönlichen Microsoft-Konten**.
-2. *Authentifizierung* → *Plattform hinzufügen* → **Mobil- und Desktopanwendungen** → Umleitungsadresse **`http://localhost`** eintragen. Dort **„Öffentliche Clientflows zulassen“ = Ja**.
-3. *Anwendungs-(Client-)ID* kopieren und im Launcher unter *Einstellungen → Konto* einfügen (nur einmal).
-4. **Freigabe bei Mojang beantragen**: <https://aka.ms/mce-reviewappid>. Bis zur Freigabe lehnen die Minecraft-Dienste die Anmeldung mit „Invalid app registration“ ab. Die Freigabe kann dauern.
+### Für den Entwickler (einmalig, nicht für Spieler)
 
-Der Refresh-Token liegt im **Windows-Anmeldeinformationsspeicher**, nie als Datei. Im Launcher gespeichert wird nur dein Anzeigename.
+Das schreibt Microsoft/Mojang jedem Launcher vor und lässt sich nicht umgehen (die Kennung eines fremden Launchers zu benutzen wäre ein Verstoß gegen die Regeln):
+1. Azure-Portal → App-Registrierungen → Neue Registrierung (Kontotyp mit persönlichen Microsoft-Konten). Unter *Authentifizierung* Plattform **Mobil- und Desktopanwendungen** mit Umleitungsadresse `http://localhost` hinzufügen und „Öffentliche Clientflows zulassen“ = Ja.
+2. Freigabe bei Mojang beantragen: <https://aka.ms/mce-reviewappid>.
+3. Die „Anwendungs-(Client-)ID“ im Repository unter *Settings → Secrets and variables → Actions → Variables* als **`MS_CLIENT_ID`** eintragen und eine neue Version veröffentlichen. Danach ist die Anmeldung für alle freigeschaltet.
 
 ## Besitz von Minecraft wird nur über Microsoft bestätigt
 

@@ -5,7 +5,6 @@ import type { JavaStatus } from "../services/java";
 import { RAM_LIMITS, RES_LIMITS, type Settings, type SettingsErrors } from "../services/settings";
 import type { UpdateController, UpdateState } from "../services/updater";
 import type { Profile } from "../services/launcher";
-import { launcher } from "../services/launcher";
 
 type Update = (fn: (s: Settings) => Settings) => boolean;
 export type Tab = "general" | "java" | "account" | "about";
@@ -94,11 +93,12 @@ interface Props {
   profile: Profile | null;
   hasSession: boolean;
   gameRunning: boolean;
+  clientReady: boolean;
   onLogin: () => void;
   onLogout: () => void;
 }
 
-export function SettingsPage({ settings, errors, update, java, updater, controller, onRestart, initialTab = "general", profile, hasSession, gameRunning, onLogin, onLogout }: Props) {
+export function SettingsPage({ settings, errors, update, java, updater, controller, onRestart, initialTab = "general", profile, hasSession, gameRunning, clientReady, onLogin, onLogout }: Props) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const busy = ["checking", "downloading", "installing", "unavailable"].includes(updater.phase);
   const tabs: [Tab, string][] = [["general", "Allgemein"], ["java", "Java & Speicher"], ["account", "Konto"], ["about", "Über LimoLauncher"]];
@@ -160,22 +160,12 @@ export function SettingsPage({ settings, errors, update, java, updater, controll
             {hasSession ? (
               <button className="btn btn-secondary" disabled={gameRunning} onClick={onLogout}>Abmelden</button>
             ) : (
-              <button className="btn btn-primary" disabled={!settings.msClientId || !!errors.msClientId} onClick={onLogin}>Mit Microsoft anmelden</button>
+              <button className="btn btn-primary" onClick={onLogin}>Mit Microsoft anmelden</button>
             )}
           </div>
-          <hr />
-          <TextField id="ms-client" label="Microsoft-Client-ID (Azure-App)" value={settings.msClientId} placeholder="z. B. 0b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0" error={errors.msClientId} hint="Öffentliche App-Kennung, kein Passwort. Ohne sie ist keine Anmeldung möglich." onCommit={(v) => update((s) => ({ ...s, msClientId: v }))} />
-          <p><strong>Einmalige Einrichtung</strong> (danach meldest du dich nur noch per Klick im Browser an – ohne Code):</p>
-          <ol className="guide">
-            <li>Azure-Portal öffnen → <strong>App-Registrierungen → Neue Registrierung</strong>. Name frei wählen, Kontotyp mit <strong>persönlichen Microsoft-Konten</strong>.</li>
-            <li>Unter <strong>Authentifizierung → Plattform hinzufügen → Mobil- und Desktopanwendungen</strong> die Umleitungsadresse <code>http://localhost</code> eintragen. Dort außerdem <strong>„Öffentliche Clientflows zulassen“ = Ja</strong>.</li>
-            <li>Auf der Übersichtsseite die <strong>Anwendungs-(Client-)ID</strong> kopieren und oben einfügen.</li>
-            <li><strong>Wichtig:</strong> Mojang muss die ID einmal freigeben (Formular unten). Vorher lehnen die Minecraft-Dienste die Anmeldung ab. Das lässt sich nicht umgehen.</li>
-          </ol>
-          <div className="row-btns">
-            <button className="btn btn-secondary btn-sm" onClick={() => void launcher.openUrl("https://aka.ms/mce-reviewappid").catch(() => undefined)}>Freigabe bei Mojang beantragen</button>
-            <button className="btn btn-secondary btn-sm" onClick={() => void launcher.openUrl("https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade").catch(() => undefined)}>Azure-Portal öffnen</button>
-          </div>
+          {!hasSession && !clientReady && (
+            <p className="notice notice-warn">Die Anmeldung ist in dieser Version noch nicht freigeschaltet: Die von Mojang freigegebene App-Kennung ist noch nicht eingebaut. Sobald sie vorhanden ist, genügt hier ein Klick – ohne weitere Einrichtung.</p>
+          )}
         </section>
       )}
 
