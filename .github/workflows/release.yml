@@ -103,7 +103,7 @@ jobs:
           tagName: v${{ steps.ver.outputs.version }}
           releaseCommitish: ${{ steps.commit.outputs.sha }}
           releaseName: "LimoLauncher ${{ steps.ver.outputs.version }}"
-          releaseBody: ${{ toJSON(steps.notes.outputs.body) }}
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false # nur veröffentlichte Releases sind für die App als „neueste“ sichtbar
           prerelease: false
           updaterJsonPreferNsis: true
