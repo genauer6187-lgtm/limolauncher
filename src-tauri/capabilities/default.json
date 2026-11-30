@@ -20,6 +20,9 @@
         },
         {
           "url": "https://launchermeta.mojang.com/*"
+        },
+        {
+          "url": "https://api.github.com/repos/genauer6187-lgtm/limolauncher/releases*"
         }
       ]
     },
@@ -37,6 +40,9 @@
         },
         {
           "url": "https://portal.azure.com/*"
+        },
+        {
+          "url": "https://github.com/genauer6187-lgtm/limolauncher/releases/*"
         }
       ]
     }
