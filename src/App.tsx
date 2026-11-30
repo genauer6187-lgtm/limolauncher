@@ -6,7 +6,8 @@ import { UpdateBanner } from "./components/UpdateBanner";
 import { CreateInstanceDialog, InstallDialog, LoginDialog } from "./components/Dialogs";
 import { InstancePanel } from "./components/InstancePanel";
 import { Dialog } from "./components/ui";
-import { useAccount, useGame, useInstalled, useInstall, useInstances, useJava, useOnline, useSettings, useUpdater, useVersions } from "./hooks";
+import { useAccount, useGame, useInstalled, useInstall, useInstances, useJava, useNews, useOnline, useSettings, useStartup, useUpdater, useVersions } from "./hooks";
+import { Splash } from "./components/Splash";
 import { Home } from "./pages/Home";
 import { SettingsPage, type Tab } from "./pages/Settings";
 import { UnavailablePage } from "./pages/Unavailable";
@@ -41,7 +42,10 @@ export default function App() {
   const game = useGame();
   const account = useAccount();
   const onChecked = useCallback((ts: number) => update((s) => ({ ...s, updates: { ...s.updates, lastCheckedAt: ts } }), true), [update]);
-  const { state: up, controller } = useUpdater(settings, onChecked);
+  const [startupDone, setStartupDone] = useState(false);
+  const { state: up, controller } = useUpdater(settings, onChecked, startupDone);
+  useStartup(settings, controller, () => setStartupDone(true));
+  const news = useNews();
 
   const clientId = resolveClientId(BUILTIN_CLIENT_ID, settings?.msClientId ?? "");
   const selected: Instance | undefined = instances.find((i) => i.id === settings?.selectedInstance) ?? instances[0];
@@ -108,7 +112,7 @@ export default function App() {
 
   const selectInstance = (id: string) => update((s) => ({ ...s, selectedInstance: id }));
 
-  if (!settings) return <div className="splash" role="status">LimoLauncher startet …</div>;
+  if (!settings || !startupDone) return <Splash up={up} booting={!settings || !controller} />;
 
   const versionData = versions.result && versions.result.status !== "offline" ? versions.result.data : null;
   const showRail = page === "home";
@@ -132,7 +136,7 @@ export default function App() {
         {page === "settings" && <SettingsPage key={settingsTab.key} initialTab={settingsTab.tab} settings={settings} errors={errors} update={update} java={java} updater={up} controller={controller} onRestart={() => setDialog({ kind: "restart" })} profile={account.profile} hasSession={account.hasSession} gameRunning={game.running} clientReady={!!clientId} onLogin={() => setDialog(clientId ? { kind: "login" } : { kind: "client-id" })} onLogout={() => void account.signOut()} />}
         {(page === "mods" || page === "shaders" || page === "resourcepacks") && <UnavailablePage id={page} />}
       </main>
-      {showRail && <Rail versions={versions} installed={installed} onInstall={onInstallClick} onShowAll={() => setPage("versions")} />}
+      {showRail && <Rail versions={versions} installed={installed} news={news} onInstall={onInstallClick} onShowAll={() => setPage("versions")} />}
       <StatusBar java={java} update={up} online={online} versions={versions.result} dataDir={settings.dataDir} account={accountName} gameRunning={game.running} onOpenAbout={() => openSettings("about")} />
 
       {install.state && <InstallDialog versionId={install.state.versionId} progress={install.state.progress} error={install.state.error} onCancel={install.cancel} onClose={install.dismiss} />}

@@ -181,8 +181,8 @@ export function SettingsPage({ settings, errors, update, java, updater, controll
           {updater.notes && <details open><summary>Release Notes zu Version {updater.availableVersion}</summary><pre className="notes">{updater.notes}</pre></details>}
           <hr />
           <Toggle label="Automatisch nach Updates suchen" hint="Beim Start im Hintergrund, ohne störendes Fenster." checked={u.autoCheck} onChange={(v) => setU({ autoCheck: v })} />
-          <Toggle label="Updates automatisch herunterladen" hint="Installiert wird erst mit deiner Zustimmung." checked={u.autoDownload} onChange={(v) => setU({ autoDownload: v })} />
-          <Toggle label="Beim nächsten App-Start installieren" hint="Installiert ein beim Start gefundenes Update sofort und startet den Launcher einmal neu. Läuft Minecraft, wird nie installiert." checked={u.installOnStart} disabled={!u.autoDownload || !u.autoCheck} onChange={(v) => setU({ installOnStart: v })} />
+          <Toggle label="Updates automatisch herunterladen" hint="Gilt für Updates, die du später per „Jetzt nach Updates suchen“ findest – installiert wird dann erst mit deiner Zustimmung." checked={u.autoDownload} onChange={(v) => setU({ autoDownload: v })} />
+          <Toggle label="Updates beim Start automatisch installieren (wie bei Discord)" hint="Beim Start wird nach Updates gesucht; gefundene werden geladen und installiert, danach startet der Launcher neu. Läuft Minecraft, wird nie installiert." checked={u.installOnStart} disabled={!u.autoCheck} onChange={(v) => setU({ installOnStart: v })} />
           <p className="muted">Launcher-Updates sind unabhängig von Minecraft-Versionen, Mods und Shadern. Jedes Update wird vor der Installation per Signatur geprüft.</p>
         </section>
       )}

@@ -6,7 +6,9 @@ import { getKV } from "./services/storage";
 import { launcher, message, type GameState, type InstallProgress, type Profile } from "./services/launcher";
 import { gameSession } from "./services/game";
 import { loadAccount, loadInstances, saveAccount, saveInstances, type Instance } from "./services/instances";
-import { createUpdateController } from "./services/updateService";
+import { createUpdateController, REPO_SLUG } from "./services/updateService";
+import { loadNews, type NewsResult } from "./services/news";
+import { MAX_CHECK_MS, MAX_SPLASH_MS, MIN_SPLASH_MS, shouldAutoInstall } from "./services/startup";
 import type { UpdateController, UpdateState } from "./services/updater";
 
 export function useSettings() {
@@ -36,13 +38,12 @@ export function useSettings() {
 const PENDING: UpdateState = { phase: "idle", currentVersion: "" };
 const noopSubscribe = () => () => undefined;
 
-export function useUpdater(settings: Settings | null, onChecked: (ts: number) => void) {
+export function useUpdater(settings: Settings | null, onChecked: (ts: number) => void, startupDone: boolean) {
   const [controller, setController] = useState<UpdateController | null>(null);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const onCheckedRef = useRef(onChecked);
   onCheckedRef.current = onChecked;
-  const startup = useRef({ started: false, armed: false });
 
   useEffect(() => {
     let alive = true;
@@ -54,30 +55,72 @@ export function useUpdater(settings: Settings | null, onChecked: (ts: number) =>
 
   const state = useSyncExternalStore(controller?.subscribe ?? noopSubscribe, controller?.getState ?? (() => PENDING));
 
-  // Beim Start still im Hintergrund prüfen (kurz verzögert, damit der Start nicht gebremst wird).
-  const loaded = settings !== null;
+  // Nach dem Start (Startbildschirm) gefundene Updates, z. B. durch „Jetzt prüfen“, werden automatisch geladen; installiert wird mit Zustimmung.
   useEffect(() => {
-    if (!controller || !loaded || startup.current.started) return;
-    startup.current.started = true;
-    if (!settingsRef.current?.updates.autoCheck) return;
-    startup.current.armed = true;
-    const t = setTimeout(() => void controller.check(), 4000);
-    return () => clearTimeout(t);
-  }, [controller, loaded]);
-
-  useEffect(() => {
-    if (!controller) return;
-    const u = settingsRef.current?.updates;
-    if (state.phase === "available" && u?.autoDownload) void controller.download();
-    if (state.phase === "ready") {
-      // „Beim App-Start installieren“ gilt nur für das Update, das die Startprüfung gefunden hat.
-      if (startup.current.armed && u?.installOnStart) void controller.install();
-      startup.current.armed = false;
-    }
-    if (state.phase === "up-to-date" || state.phase === "error") startup.current.armed = false;
-  }, [state.phase, controller]);
+    if (controller && startupDone && state.phase === "available" && settingsRef.current?.updates.autoDownload) void controller.download();
+  }, [state.phase, controller, startupDone]);
 
   return { state, controller };
+}
+
+/**
+ * Startablauf wie bei Discord: sofort nach Updates suchen, bei Fund laden und installieren (Neustart durch den Installer),
+ * sonst weiter in die App. Der Startbildschirm bleibt mindestens MIN_SPLASH_MS sichtbar und höchstens MAX_SPLASH_MS.
+ */
+export function useStartup(settings: Settings | null, controller: UpdateController | null, onDone: () => void) {
+  const started = useRef(false);
+  const finished = useRef(false);
+  const t0 = useRef(Date.now());
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+
+  const finish = useCallback(() => {
+    if (finished.current) return;
+    finished.current = true;
+    setTimeout(() => onDoneRef.current(), Math.max(0, MIN_SPLASH_MS - (Date.now() - t0.current)));
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(finish, MAX_SPLASH_MS);
+    return () => clearTimeout(t);
+  }, [finish]);
+
+  useEffect(() => {
+    if (started.current || !settings || !controller) return;
+    started.current = true;
+    void (async () => {
+      try {
+        if (!settings.updates.autoCheck || controller.getState().phase === "unavailable") return;
+        await Promise.race([controller.check(), new Promise<void>((r) => setTimeout(r, MAX_CHECK_MS))]);
+        if (shouldAutoInstall(settings, controller.getState(), gameSession.isRunning())) {
+          await controller.download();
+          if (controller.getState().phase === "ready") await controller.install(); // Windows: beendet die App und startet sie nach der Installation neu
+        }
+      } finally {
+        finish();
+      }
+    })();
+  }, [settings, controller, finish]);
+}
+
+export function useNews() {
+  const [result, setResult] = useState<NewsResult | null>(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const [fetch, kv] = await Promise.all([defaultFetch(), getKV()]);
+      const r = await loadNews({ fetch, kv, repo: REPO_SLUG });
+      if (alive) {
+        setResult(r);
+        setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return { loading, result };
 }
 
 export interface VersionsState {

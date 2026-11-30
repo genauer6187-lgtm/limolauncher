@@ -10,7 +10,7 @@ export interface Settings {
   msClientId: string; // Azure-App-ID (öffentlich, kein Geheimnis); leer = Anmeldung nicht eingerichtet
   selectedInstance: string; // Instanz-ID, leer = erste Instanz
   resolution: { width: number; height: number; fullscreen: boolean };
-  updates: { autoCheck: boolean; autoDownload: boolean; installOnStart: boolean; lastCheckedAt?: number };
+  updates: { autoCheck: boolean; autoDownload: boolean; installOnStart: boolean; lastCheckedAt?: number; schema?: number };
 }
 
 export const RAM_LIMITS = { minMb: 512, maxMb: 65536, step: 256 } as const;
@@ -26,7 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   msClientId: "",
   selectedInstance: "",
   resolution: { width: 1280, height: 720, fullscreen: false },
-  updates: { autoCheck: true, autoDownload: true, installOnStart: false },
+  updates: { autoCheck: true, autoDownload: true, installOnStart: true, schema: 2 },
 };
 
 export type SettingsErrors = Partial<Record<"ramMinMb" | "ramMaxMb" | "javaPath" | "dataDir" | "msClientId" | "width" | "height", string>>;
@@ -96,7 +96,9 @@ export function sanitizeSettings(raw: unknown): Settings {
     updates: {
       autoCheck: bool(upd.autoCheck, d.updates.autoCheck),
       autoDownload: bool(upd.autoDownload, d.updates.autoDownload),
-      installOnStart: bool(upd.installOnStart, d.updates.installOnStart),
+      // ältere Einstellungen (ohne schema 2) hatten „aus“ als Standard – jetzt gilt der Discord-Stil: Updates beim Start installieren
+      installOnStart: typeof upd.schema === "number" && upd.schema >= 2 ? bool(upd.installOnStart, d.updates.installOnStart) : d.updates.installOnStart,
+      schema: 2,
       lastCheckedAt: lastChecked,
     },
   };
