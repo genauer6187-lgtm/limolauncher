@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog, ProgressBar, formatMb } from "./ui";
+import { Tips } from "./Tips";
 import { launcher, message, type InstallProgress, type Profile } from "../services/launcher";
 import { progressPercent } from "../services/play";
 import { createInstance, validateInstanceName, type Instance } from "../services/instances";
@@ -22,6 +23,7 @@ export function InstallDialog({ versionId, progress, error, onCancel, onClose }:
       <p className="install-meta">
         {progress && progress.totalBytes > 0 ? `${formatMb(progress.doneBytes)} von ${formatMb(progress.totalBytes)} · ${pct ?? 0} % · ${progress.filesDone} von ${progress.filesTotal} Dateien` : "Metadaten werden geprüft …"}
       </p>
+      <Tips />
     </Dialog>
   );
 }
