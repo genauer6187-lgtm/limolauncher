@@ -29,6 +29,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main
+          fetch-depth: 0 # alle Tags/Änderungen, damit die Release Notes erzeugt werden können
       - run: corepack enable
       - uses: actions/setup-node@v6
         with:
@@ -74,6 +75,23 @@ jobs:
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
         id: commit
 
+      - name: Release Notes aus den Änderungen erzeugen
+        id: notes
+        shell: bash
+        run: |
+          PREV=$(git describe --tags --abbrev=0 --match "v*" 2>/dev/null || true)
+          if [ -n "$PREV" ]; then RANGE="$PREV..HEAD"; else RANGE="HEAD"; fi
+          LOG=$(git log "$RANGE" --no-merges --pretty=format:"- %s" | grep -v -E "^- (Version [0-9]|Merge)" | head -25 || true)
+          if [ -z "$LOG" ]; then LOG="- Verbesserungen und Fehlerbehebungen"; fi
+          {
+            echo "body<<NOTES_EOF"
+            echo "Neu in dieser Version:"
+            echo "$LOG"
+            echo ""
+            echo "Die Setup-Datei unter „Assets“ installiert LimoLauncher neu. Bereits installierte Launcher aktualisieren sich selbst."
+            echo "NOTES_EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Bauen, signieren und Release samt latest.json veröffentlichen
         uses: tauri-apps/tauri-action@v1
         env:
@@ -85,7 +103,7 @@ jobs:
           tagName: v${{ steps.ver.outputs.version }}
           releaseCommitish: ${{ steps.commit.outputs.sha }}
           releaseName: "LimoLauncher ${{ steps.ver.outputs.version }}"
-          releaseBody: "Neue Version von LimoLauncher. Neu installieren: die Setup-Datei unter „Assets“ herunterladen. Bereits installierte Launcher aktualisieren sich selbst."
+          releaseBody: ${{ toJSON(steps.notes.outputs.body) }}
           releaseDraft: false # nur veröffentlichte Releases sind für die App als „neueste“ sichtbar
           prerelease: false
           updaterJsonPreferNsis: true
