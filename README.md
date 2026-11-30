@@ -33,7 +33,7 @@ pnpm check:release  Release-Konfiguration prüfen (-- --local ohne Secret-Prüfu
 pnpm version:set X.Y.Z   Version in allen drei Dateien setzen
 ```
 
-Anleitungen: `docs/SPIELEN.md` (Spielen, Anmeldung) · `BUILD_WINDOWS.md` (Bauen) · `docs/AUTO_UPDATE.md` (Updates, Schlüssel, Release).
+Anleitungen: `docs/MOJANG_ANTRAG.md` (Anmeldung freischalten) · `docs/SPIELEN.md` (Spielen) · `BUILD_WINDOWS.md` (Bauen) · `docs/AUTO_UPDATE.md` (Updates, Schlüssel, Release).
 
 ## Struktur
 
