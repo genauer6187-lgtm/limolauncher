@@ -1,4 +1,5 @@
 import { compareSemver, parseSemver } from "./semver";
+import { t } from "../i18n";
 
 export type UpdatePhase =
   | "unavailable" // nicht konfiguriert oder nicht in der Desktop-App
@@ -75,17 +76,17 @@ export function classifyUpdateError(err: unknown, context: "check" | "download" 
   const d = detail.toLowerCase();
   const make = (kind: UpdateErrorKind, message: string): UpdateError => ({ kind, message, detail });
   if (/signature|minisign|signatur/.test(d))
-    return make("signature", "Die Signatur des Updates ist ungültig. Das Update wurde abgelehnt und nicht installiert.");
+    return make("signature", t("up.sig"));
   if (/platform.*not found|not found in the response|no.*platforms?|target.*not (?:found|supported)/.test(d))
-    return make("incompatible", "Der Update-Feed enthält kein Update für diese Windows-Version (Windows x64).");
-  if (/timed out|timeout|deadline/.test(d)) return make("timeout", "Der Update-Server hat nicht rechtzeitig geantwortet. Bitte später erneut versuchen.");
+    return make("incompatible", t("up.incompatible"));
+  if (/timed out|timeout|deadline/.test(d)) return make("timeout", t("up.timeout"));
   if (/release json|deserializ|missing field|semver|expected value|invalid (?:json|manifest|version)|could not parse/.test(d))
-    return make("manifest", "Der Update-Feed ist ungültig und wurde ignoriert.");
+    return make("manifest", t("up.manifest"));
   if (/network|dns|connect|offline|error sending request|failed to fetch|unreachable|status code|\b[45]\d\d\b|tls|certificate/.test(d))
-    return make(context === "check" ? "network" : "download", context === "check" ? "Der Update-Server ist nicht erreichbar. Prüfe deine Internetverbindung." : "Der Download wurde unterbrochen. Die installierte Version ist unverändert.");
-  if (context === "download") return make("download", "Das Update konnte nicht heruntergeladen werden. Die installierte Version ist unverändert.");
-  if (context === "install") return make("install", "Das Update konnte nicht installiert werden. Die installierte Version ist unverändert.");
-  return make("unknown", "Die Update-Prüfung ist fehlgeschlagen.");
+    return make(context === "check" ? "network" : "download", context === "check" ? t("up.network") : t("up.dlBroken"));
+  if (context === "download") return make("download", t("up.dlFailed"));
+  if (context === "install") return make("install", t("up.installFailed"));
+  return make("unknown", t("up.unknown"));
 }
 
 export class UpdateController {
@@ -144,7 +145,7 @@ export class UpdateController {
       }
       if (!parseSemver(h.version)) {
         await h.close().catch(() => undefined);
-        this.set({ phase: "error", lastCheckedAt: ts, error: { kind: "manifest", message: "Der Update-Feed enthält keine gültige Versionsnummer und wurde ignoriert.", detail: h.version } });
+        this.set({ phase: "error", lastCheckedAt: ts, error: { kind: "manifest", message: t("up.badVersion"), detail: h.version } });
         return;
       }
       // Zusätzliche Absicherung zum Updater: gleiche/niedrigere Versionen lösen nie ein normales Update aus.

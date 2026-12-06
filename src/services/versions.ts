@@ -1,4 +1,5 @@
 import { isTauri } from "./runtime";
+import { t } from "../i18n";
 import type { KV } from "./storage";
 
 export type VersionType = "release" | "snapshot" | "old_beta" | "old_alpha";
@@ -55,7 +56,7 @@ export async function loadVersions({ fetch, kv, now = Date.now, timeoutMs = 12_0
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(MANIFEST_URL, { signal: ctrl.signal });
-    if (!res.ok) throw new Error(`Server antwortete mit Status ${res.status}.`);
+    if (!res.ok) throw new Error(t("net.status", { status: res.status }));
     const full = parseManifest(await res.json());
     // nur Release/Snapshot und die neuesten Einträge zwischenspeichern (Manifest ist nach Datum sortiert)
     const slim: VersionData = { ...full, versions: full.versions.filter((v) => v.type === "release" || v.type === "snapshot").slice(0, CACHE_LIMIT) };
@@ -63,7 +64,7 @@ export async function loadVersions({ fetch, kv, now = Date.now, timeoutMs = 12_0
     await kv.set(CACHE_KEY, { fetchedAt, data: slim });
     return { status: "live", data: full, fetchedAt };
   } catch (e) {
-    const error = ctrl.signal.aborted ? "Zeitüberschreitung beim Laden der Versionen." : e instanceof Error ? e.message : "Versionen konnten nicht geladen werden.";
+    const error = ctrl.signal.aborted ? t("net.timeoutVersions") : e instanceof Error ? e.message : t("net.versionsFailed");
     try {
       const cached = await kv.get<{ fetchedAt: number; data: unknown }>(CACHE_KEY);
       if (cached && typeof cached.fetchedAt === "number") return { status: "cached", data: parseManifest({ latest: { release: (cached.data as VersionData).latestRelease, snapshot: (cached.data as VersionData).latestSnapshot }, versions: (cached.data as VersionData).versions }), fetchedAt: cached.fetchedAt, error };

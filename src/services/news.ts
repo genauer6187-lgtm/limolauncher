@@ -1,4 +1,5 @@
 import type { KV } from "./storage";
+import { t } from "../i18n";
 
 export interface NewsItem {
   id: string;
@@ -60,18 +61,18 @@ export interface NewsDeps {
 }
 
 export async function loadNews({ fetch, kv, repo, now = Date.now, timeoutMs = 10_000 }: NewsDeps): Promise<NewsResult> {
-  if (!repo) return { status: "offline", error: "Keine Quelle für Neuigkeiten eingerichtet." };
+  if (!repo) return { status: "offline", error: t("net.noNewsSource") };
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=10`, { signal: ctrl.signal });
-    if (!res.ok) throw new Error(res.status === 403 || res.status === 429 ? "GitHub hat die Anfrage vorübergehend begrenzt." : `GitHub antwortete mit Status ${res.status}.`);
+    if (!res.ok) throw new Error(res.status === 403 || res.status === 429 ? t("net.newsLimited") : t("net.newsStatus", { status: res.status }));
     const items = parseReleases(await res.json());
     const fetchedAt = now();
     await kv.set(CACHE_KEY, { fetchedAt, items });
     return { status: "live", items, fetchedAt };
   } catch (e) {
-    const error = ctrl.signal.aborted ? "Zeitüberschreitung beim Laden der Neuigkeiten." : e instanceof Error ? e.message : "Neuigkeiten konnten nicht geladen werden.";
+    const error = ctrl.signal.aborted ? t("net.newsTimeout") : e instanceof Error ? e.message : t("net.newsFailed");
     try {
       const c = await kv.get<{ fetchedAt: number; items: NewsItem[] }>(CACHE_KEY);
       if (c && typeof c.fetchedAt === "number" && Array.isArray(c.items)) return { status: "cached", items: c.items.slice(0, 5), fetchedAt: c.fetchedAt, error };

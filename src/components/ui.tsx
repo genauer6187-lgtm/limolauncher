@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { icons, type IconName } from "../assets/icons";
+import { locale } from "../i18n";
 
 export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   return <img className="icon" src={icons[name]} width={size} height={size} alt="" draggable={false} />;
@@ -65,7 +66,7 @@ export const formatDate = (iso: string | number | undefined, withTime = false): 
   if (iso === undefined) return "–";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "–";
-  return new Intl.DateTimeFormat("de-DE", withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" }).format(d);
+  return new Intl.DateTimeFormat(locale(), withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" }).format(d);
 };
 
-export const formatMb = (bytes: number): string => `${(bytes / 1_048_576).toFixed(1).replace(".", ",")} MB`;
+export const formatMb = (bytes: number): string => `${(bytes / 1_048_576).toFixed(1)} MB`;
