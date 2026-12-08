@@ -5,6 +5,7 @@ import { defaultFetch, loadVersions, type VersionsResult } from "./services/vers
 import { getKV } from "./services/storage";
 import { launcher, message, type GameState, type InstallProgress, type Profile } from "./services/launcher";
 import { gameSession } from "./services/game";
+import { isAuthError, stripAuth } from "./services/play";
 import { loadAccount, loadInstances, saveAccount, saveInstances, type Instance } from "./services/instances";
 import { createUpdateController, REPO_SLUG } from "./services/updateService";
 import { loadNews, type NewsResult } from "./services/news";
@@ -268,26 +269,59 @@ export function useGame() {
   return { running, exit, clearExit: useCallback(() => setExit(null), []) };
 }
 
-export function useAccount() {
+export function useAccount(clientId: string) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [hasSession, setHasSession] = useState(false);
+  const [verifiedAt, setVerifiedAt] = useState<number | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
   useEffect(() => {
     void (async () => {
       const has = await launcher.msHasSession().catch(() => false);
       setHasSession(has);
       setProfile(has ? await loadAccount() : null);
+      const kv = await getKV();
+      const o = has ? await kv.get<{ at: number }>("ownership") : undefined;
+      setVerifiedAt(typeof o?.at === "number" ? o.at : null);
     })();
+  }, []);
+  /** Merkt sich, wann Microsoft den Besitz von Minecraft zuletzt bestätigt hat (Anmeldung, Prüfung oder erfolgreicher Spielstart). */
+  const markVerified = useCallback(() => {
+    const at = Date.now();
+    setVerifiedAt(at);
+    void getKV().then((kv) => kv.set("ownership", { at }));
   }, []);
   const signedIn = useCallback((p: Profile) => {
     setProfile(p);
     setHasSession(true);
+    setVerifyError(null);
     void saveAccount(p);
-  }, []);
+    markVerified();
+  }, [markVerified]);
   const signOut = useCallback(async () => {
     await launcher.msLogout().catch(() => undefined);
     setProfile(null);
     setHasSession(false);
+    setVerifiedAt(null);
     await saveAccount(null);
+    await getKV().then((kv) => kv.set("ownership", null));
   }, []);
-  return { profile, hasSession, signedIn, signOut };
+  /** Fragt Microsoft/Minecraft jetzt aktiv, ob das angemeldete Konto Minecraft: Java Edition besitzt. */
+  const verify = useCallback(async () => {
+    setVerifying(true);
+    setVerifyError(null);
+    try {
+      const p = await launcher.msVerify(clientId);
+      setProfile(p);
+      void saveAccount(p);
+      markVerified();
+    } catch (e) {
+      const m = message(e);
+      setVerifyError(stripAuth(m));
+      if (isAuthError(m)) await signOut();
+    } finally {
+      setVerifying(false);
+    }
+  }, [clientId, markVerified, signOut]);
+  return { profile, hasSession, verifiedAt, verifying, verifyError, signedIn, signOut, verify, markVerified };
 }
