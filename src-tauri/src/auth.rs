@@ -16,6 +16,7 @@ const XBL_URL: &str = "https://user.auth.xboxlive.com/user/authenticate";
 const XSTS_URL: &str = "https://xsts.auth.xboxlive.com/xsts/authorize";
 const MC_LOGIN_URL: &str = "https://api.minecraftservices.com/authentication/login_with_xbox";
 const MC_PROFILE_URL: &str = "https://api.minecraftservices.com/minecraft/profile";
+const MC_ENTITLEMENTS_URL: &str = "https://api.minecraftservices.com/entitlements/mcstore";
 const SCOPE: &str = "XboxLive.signin offline_access";
 
 pub fn is_guid(s: &str) -> bool {
@@ -244,6 +245,15 @@ fn xbox_token(v: &Value) -> Result<(String, String), String> {
     Ok((token, uhs))
 }
 
+/// Wertet die Antwort der Lizenzabfrage aus: Some(true) = Spiel vorhanden, Some(false) = Einträge ohne Minecraft, None = keine Einträge (dann entscheidet das Profil).
+pub fn owns_java(entitlements: &Value) -> Option<bool> {
+    let items = entitlements["items"].as_array()?;
+    if items.is_empty() {
+        return None;
+    }
+    Some(items.iter().any(|i| matches!(i["name"].as_str(), Some("game_minecraft") | Some("product_minecraft"))))
+}
+
 /// Microsoft-Zugriffstoken -> Minecraft-Sitzung (Zugriffstoken, Name, UUID).
 pub async fn minecraft_login(http: &reqwest::Client, ms_access_token: &str) -> Result<McSession, String> {
     let (st, xbl) = post_json(http, XBL_URL, json!({"Properties":{"AuthMethod":"RPS","SiteName":"user.auth.xboxlive.com","RpsTicket":format!("d={ms_access_token}")},"RelyingParty":"http://auth.xboxlive.com","TokenType":"JWT"})).await?;
@@ -271,6 +281,16 @@ pub async fn minecraft_login(http: &reqwest::Client, ms_access_token: &str) -> R
     match resp.status().as_u16() {
         200 => {
             let p: Value = resp.json().await.map_err(|_| "Unerwartete Profilantwort.".to_string())?;
+            // Zusätzliche Lizenzprüfung über die Minecraft-Dienste: Besitz von Minecraft: Java Edition (Kauf oder Game Pass)
+            if let Ok(r) = http.get(MC_ENTITLEMENTS_URL).bearer_auth(&access_token).send().await {
+                if r.status().is_success() {
+                    if let Ok(e) = r.json::<Value>().await {
+                        if owns_java(&e) == Some(false) {
+                            return Err("Dieses Microsoft-Konto besitzt kein Minecraft: Java Edition.".into());
+                        }
+                    }
+                }
+            }
             Ok(McSession { access_token, name: p["name"].as_str().ok_or("Profil ohne Namen.")?.into(), uuid: p["id"].as_str().ok_or("Profil ohne ID.")?.into() })
         }
         404 => Err("Dieses Microsoft-Konto besitzt kein Minecraft: Java Edition (oder das Profil wurde noch nie im offiziellen Launcher angelegt).".into()),
@@ -356,6 +376,15 @@ mod tests {
         let (pending, _) = begin_login("0b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0").await.unwrap();
         let cancel = AtomicBool::new(true);
         assert_eq!(wait_for_code(&pending, &cancel).await.unwrap_err(), "CANCELLED");
+    }
+
+    #[test]
+    fn entitlements_decide_ownership() {
+        assert_eq!(owns_java(&json!({"items":[{"name":"product_minecraft"},{"name":"game_minecraft"}]})), Some(true));
+        assert_eq!(owns_java(&json!({"items":[{"name":"game_minecraft"}]})), Some(true));
+        assert_eq!(owns_java(&json!({"items":[{"name":"something_else"}]})), Some(false));
+        assert_eq!(owns_java(&json!({"items":[]})), None);
+        assert_eq!(owns_java(&json!({})), None);
     }
 
     #[test]
