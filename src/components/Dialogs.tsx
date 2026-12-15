@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog, ProgressBar, formatMb } from "./ui";
 import { Tips } from "./Tips";
+import { t } from "../i18n";
 import { launcher, message, type InstallProgress, type Profile } from "../services/launcher";
 import { progressPercent } from "../services/play";
 import { createInstance, validateInstanceName, type Instance } from "../services/instances";
@@ -9,19 +10,19 @@ import type { VersionData } from "../services/versions";
 export function InstallDialog({ versionId, progress, error, onCancel, onClose }: { versionId: string; progress: InstallProgress | null; error: string | null; onCancel: () => void; onClose: () => void }) {
   if (error)
     return (
-      <Dialog title="Installation fehlgeschlagen" onClose={onClose} actions={<button className="btn btn-primary" onClick={onClose}>Schließen</button>}>
-        <p>Minecraft {versionId} konnte nicht installiert werden:</p>
+      <Dialog title={t("id.failedTitle")} onClose={onClose} actions={<button className="btn btn-primary" onClick={onClose}>{t("common.close")}</button>}>
+        <p>{t("id.failedText", { v: versionId })}</p>
         <p className="notice notice-err">{error}</p>
-        <p>Bereits geladene Dateien bleiben erhalten – ein neuer Versuch macht dort weiter.</p>
+        <p>{t("id.resume")}</p>
       </Dialog>
     );
   const pct = progressPercent(progress);
   return (
-    <Dialog title={`Minecraft ${versionId} wird installiert`} onClose={() => undefined} actions={<button className="btn btn-secondary" onClick={onCancel}>Abbrechen</button>}>
-      <p role="status">{progress?.message || "Vorbereitung …"}</p>
-      <ProgressBar value={pct} label="Installationsfortschritt" />
+    <Dialog title={t("id.title", { v: versionId })} onClose={() => undefined} actions={<button className="btn btn-secondary" onClick={onCancel}>{t("common.cancel")}</button>}>
+      <p role="status">{progress?.message || t("id.prep")}</p>
+      <ProgressBar value={pct} label={t("id.aria")} />
       <p className="install-meta">
-        {progress && progress.totalBytes > 0 ? `${formatMb(progress.doneBytes)} von ${formatMb(progress.totalBytes)} · ${pct ?? 0} % · ${progress.filesDone} von ${progress.filesTotal} Dateien` : "Metadaten werden geprüft …"}
+        {progress && progress.totalBytes > 0 ? t("id.meta", { done: formatMb(progress.doneBytes), total: formatMb(progress.totalBytes), pct: pct ?? 0, fd: progress.filesDone, ft: progress.filesTotal }) : t("id.checking")}
       </p>
       <Tips />
     </Dialog>
@@ -59,21 +60,21 @@ export function LoginDialog({ clientId, onSuccess, onClose }: { clientId: string
 
   if (state.step === "error")
     return (
-      <Dialog title="Anmeldung fehlgeschlagen" onClose={onClose} actions={<><button className="btn btn-ghost" onClick={onClose}>Schließen</button><button className="btn btn-primary" onClick={() => setAttempt((a) => a + 1)}>Erneut versuchen</button></>}>
+      <Dialog title={t("ld.failed")} onClose={onClose} actions={<><button className="btn btn-ghost" onClick={onClose}>{t("common.close")}</button><button className="btn btn-primary" onClick={() => setAttempt((a) => a + 1)}>{t("common.retry")}</button></>}>
         <p className="notice notice-err">{state.text}</p>
       </Dialog>
     );
   return (
-    <Dialog title="Mit Microsoft anmelden" onClose={onClose} actions={<button className="btn btn-ghost" onClick={onClose}>Abbrechen</button>}>
+    <Dialog title={t("ld.title")} onClose={onClose} actions={<button className="btn btn-ghost" onClick={onClose}>{t("common.cancel")}</button>}>
       {state.step === "starting" ? (
-        <p role="status">Anmeldung wird vorbereitet …</p>
+        <p role="status">{t("ld.preparing")}</p>
       ) : (
         <>
-          <p role="status">Der Browser wurde geöffnet. Melde dich dort mit deinem Microsoft-Konto an – danach kommst du automatisch hierher zurück.</p>
+          <p role="status">{t("ld.opened")}</p>
           <div className="row-btns">
-            <button className="btn btn-secondary" onClick={() => void launcher.openUrl(state.url).catch(() => undefined)}>Anmeldeseite erneut öffnen</button>
+            <button className="btn btn-secondary" onClick={() => void launcher.openUrl(state.url).catch(() => undefined)}>{t("ld.reopen")}</button>
           </div>
-          <p className="muted">Es wird nie dein Passwort abgefragt. Mit der Anmeldung wird gleichzeitig bestätigt, dass du Minecraft: Java Edition besitzt.</p>
+          <p className="muted">{t("ld.note")}</p>
         </>
       )}
     </Dialog>
@@ -84,27 +85,27 @@ export function CreateInstanceDialog({ versions, installed, existing, defaultVer
   const releases = versions?.versions.filter((v) => v.type === "release").slice(0, 80).map((v) => v.id) ?? [...installed];
   const snapshots = versions?.versions.filter((v) => v.type === "snapshot").slice(0, 15).map((v) => v.id) ?? [];
   const [version, setVersion] = useState(defaultVersion ?? versions?.latestRelease ?? releases[0] ?? "");
-  const [name, setName] = useState("Mein Minecraft");
+  const [name, setName] = useState(t("ci.defaultName"));
   const [touched, setTouched] = useState(false);
   const error = validateInstanceName(name, existing);
-  const label = (id: string) => (installed.has(id) ? `${id} (installiert)` : id);
+  const label = (id: string) => (installed.has(id) ? t("ci.installedSuffix", { id }) : id);
   return (
-    <Dialog title="Instanz erstellen" onClose={onClose} actions={<><button className="btn btn-ghost" onClick={onClose}>Abbrechen</button><button className="btn btn-primary" disabled={!version} onClick={() => { setTouched(true); if (!error && version) onCreate(createInstance(name, version, existing)); }}>Erstellen</button></>}>
+    <Dialog title={t("ci.title")} onClose={onClose} actions={<><button className="btn btn-ghost" onClick={onClose}>{t("common.cancel")}</button><button className="btn btn-primary" disabled={!version} onClick={() => { setTouched(true); if (!error && version) onCreate(createInstance(name, version, existing)); }}>{t("common.create")}</button></>}>
       <div className="field">
-        <label htmlFor="inst-name">Name</label>
+        <label htmlFor="inst-name">{t("ci.name")}</label>
         <input id="inst-name" className="input" value={name} maxLength={40} onChange={(e) => { setName(e.target.value); setTouched(true); }} aria-invalid={touched && !!error} />
         {touched && error && <small className="field-error">{error}</small>}
       </div>
       <div className="field">
-        <label htmlFor="inst-ver">Minecraft-Version (Vanilla)</label>
+        <label htmlFor="inst-ver">{t("ci.version")}</label>
         <select id="inst-ver" className="input" value={version} onChange={(e) => setVersion(e.target.value)}>
-          {releases.length === 0 && snapshots.length === 0 && <option value="">Versionsliste nicht verfügbar</option>}
-          <optgroup label="Releases">{releases.map((id) => <option key={id} value={id}>{label(id)}</option>)}</optgroup>
-          {snapshots.length > 0 && <optgroup label="Snapshots">{snapshots.map((id) => <option key={id} value={id}>{label(id)}</option>)}</optgroup>}
+          {releases.length === 0 && snapshots.length === 0 && <option value="">{t("ci.noList")}</option>}
+          <optgroup label={t("ci.releases")}>{releases.map((id) => <option key={id} value={id}>{label(id)}</option>)}</optgroup>
+          {snapshots.length > 0 && <optgroup label={t("ci.snapshots")}>{snapshots.map((id) => <option key={id} value={id}>{label(id)}</option>)}</optgroup>}
         </select>
-        {!versions && <small className="muted">Offline: nur bereits installierte Versionen sind wählbar.</small>}
+        {!versions && <small className="muted">{t("ci.offlineHint")}</small>}
       </div>
-      <p className="muted">Die Instanz bekommt einen eigenen Ordner für Welten und Einstellungen. Installiert wird beim ersten Spielen.</p>
+      <p className="muted">{t("ci.hint")}</p>
     </Dialog>
   );
 }

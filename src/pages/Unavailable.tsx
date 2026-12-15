@@ -1,18 +1,19 @@
+import { t, type Key } from "../i18n";
 import type { IconName } from "../assets/icons";
 import { EmptyState } from "../components/ui";
 
-const info: Record<string, { icon: IconName; title: string; text: string }> = {
-  mods: { icon: "puzzle", title: "Mods", text: "Mod-Verwaltung folgt, sobald Instanzen und Mod-Loader (Fabric, Forge, NeoForge) eingebunden sind." },
-  shaders: { icon: "glow", title: "Shader", text: "Shader lassen sich verwalten, sobald Instanzen verfügbar sind." },
-  resourcepacks: { icon: "chest", title: "Ressourcenpakete", text: "Ressourcenpakete lassen sich verwalten, sobald Instanzen verfügbar sind." },
+const info: Record<string, { icon: IconName; title: Key; text: Key }> = {
+  mods: { icon: "puzzle", title: "nav.mods", text: "ua.mods" },
+  shaders: { icon: "glow", title: "nav.shaders", text: "ua.shaders" },
+  resourcepacks: { icon: "chest", title: "nav.resourcepacks", text: "ua.resourcepacks" },
 };
 
 export function UnavailablePage({ id }: { id: string }) {
   const i = info[id];
   return (
     <div className="page">
-      <header className="page-head"><h1>{i.title}</h1><span className="chip">Noch nicht verfügbar</span></header>
-      <section className="panel"><EmptyState icon={i.icon} title="Dieser Bereich ist noch in Arbeit">{i.text}</EmptyState></section>
+      <header className="page-head"><h1>{t(i.title)}</h1><span className="chip">{t("common.notAvailable")}</span></header>
+      <section className="panel"><EmptyState icon={i.icon} title={t("ua.heading")}>{t(i.text)}</EmptyState></section>
     </div>
   );
 }

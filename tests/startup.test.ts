@@ -7,7 +7,7 @@ const up = (over: Partial<UpdateState>): UpdateState => ({ phase: "idle", curren
 
 describe("Startbildschirm", () => {
   it("zeigt zu jedem Update-Zustand einen verständlichen Text", () => {
-    expect(startupStatus(up({}), true).text).toBe("Starte LimoLauncher …");
+    expect(startupStatus(up({}), true).text).toBe("Suche nach Updates …"); // sofort von Anfang an
     expect(startupStatus(up({ phase: "checking" }), false).text).toBe("Suche nach Updates …");
     expect(startupStatus(up({ phase: "available", availableVersion: "0.2.0" }), false).text).toBe("Update 0.2.0 gefunden");
     expect(startupStatus(up({ phase: "up-to-date" }), false).text).toBe("Alles aktuell");

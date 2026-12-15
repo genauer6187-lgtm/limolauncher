@@ -1,4 +1,5 @@
 import { isTauri } from "./runtime";
+import { t } from "../i18n";
 
 export interface JavaInfo {
   major: number;
@@ -29,9 +30,9 @@ export async function detectJava(javaPath: string, invokeImpl?: Invoke): Promise
   try {
     const out = await invoke<string>("detect_java", { javaPath: javaPath || null });
     const info = parseJavaVersion(out);
-    return info ? { state: "found", info } : { state: "missing", message: "Die Java-Ausgabe konnte nicht gelesen werden." };
+    return info ? { state: "found", info } : { state: "missing", message: t("java.unreadable") };
   } catch (e) {
     const detail = typeof e === "string" ? e : e instanceof Error ? e.message : "";
-    return { state: "missing", message: detail.includes("Pfad") ? detail : "Java wurde nicht gefunden. Installiere Java oder trage den Pfad in den Einstellungen ein." };
+    return { state: "missing", message: detail.includes("Pfad") ? detail : t("java.notFound") };
   }
 }

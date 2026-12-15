@@ -29,6 +29,18 @@ describe("Einstellungen", () => {
     expect(sanitizeSettings({ msClientId: "kaputt" }).msClientId).toBe("");
     expect(sanitizeSettings({ selectedInstance: 5 }).selectedInstance).toBe("");
   });
+  it("prüft Sprache, Farbschema, Akzentfarbe und Layout", () => {
+    expect(DEFAULT_SETTINGS.language).toBe("auto");
+    expect(validateSettings(with_({ accent: "#1db0ff" })).accent).toBeUndefined();
+    expect(validateSettings(with_({ accent: "" })).accent).toBeUndefined();
+    expect(validateSettings(with_({ accent: "blau" })).accent).toBeDefined();
+    const s = sanitizeSettings({ language: "ru", theme: "lava", accent: "#AABBCC", layout: { nav: ["settings"], navHidden: ["settings"] } });
+    expect(s).toMatchObject({ language: "ru", theme: "lava", accent: "#aabbcc" });
+    expect(s.layout.navHidden).toEqual([]);
+    const old = sanitizeSettings({ language: "de", theme: "dark" });
+    expect(old).toMatchObject({ language: "de", theme: "neon" });
+    expect(sanitizeSettings({ language: "xx", accent: "kaputt" })).toMatchObject({ language: "auto", accent: "" });
+  });
   it("prüft die Auflösung", () => {
     expect(validateSettings(with_({ resolution: { width: 10, height: 720, fullscreen: false } })).width).toBeDefined();
     expect(validateSettings(with_({ resolution: { width: 1920, height: 99999, fullscreen: false } })).height).toBeDefined();

@@ -1,4 +1,5 @@
 import { isTauri } from "./runtime";
+import { t } from "../i18n";
 
 export interface InstallProgress {
   phase: string;
@@ -31,11 +32,10 @@ export interface LaunchParams {
   fullscreen: boolean;
 }
 
-export const NOT_DESKTOP = "Diese Funktion ist nur in der installierten Desktop-App verfügbar.";
-export const message = (e: unknown): string => (typeof e === "string" ? e : e instanceof Error ? e.message : "Unbekannter Fehler.");
+export const message = (e: unknown): string => (typeof e === "string" ? e : e instanceof Error ? e.message : t("common.unknownError"));
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-  if (!isTauri()) throw NOT_DESKTOP;
+  if (!isTauri()) throw t("common.notDesktop");
   return (await import("@tauri-apps/api/core")).invoke<T>(cmd, args);
 }
 async function listen<T>(event: string, cb: (payload: T) => void): Promise<() => void> {
@@ -51,6 +51,7 @@ export const launcher = {
   onInstallProgress: (cb: (p: InstallProgress) => void) => listen<InstallProgress>("install-progress", cb),
   msLoginStart: (clientId: string): Promise<LoginStart> => invoke("ms_login_start", { clientId }),
   msLoginFinish: (clientId: string): Promise<Profile> => invoke("ms_login_finish", { clientId }),
+  msVerify: (clientId: string): Promise<Profile> => invoke("ms_verify", { clientId }),
   msLoginCancel: (): Promise<void> => invoke("ms_login_cancel"),
   msHasSession: async (): Promise<boolean> => (isTauri() ? invoke<boolean>("ms_has_session") : false),
   msLogout: async (): Promise<void> => {

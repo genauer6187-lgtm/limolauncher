@@ -1,4 +1,5 @@
 import type { Settings } from "./settings";
+import { t } from "../i18n";
 import type { UpdateState } from "./updater";
 
 /** Der Startbildschirm bleibt mindestens so lange sichtbar, damit Text und Tipp lesbar sind. */
@@ -15,28 +16,28 @@ export interface StartupStatus {
 }
 
 export function startupStatus(up: UpdateState, booting: boolean): StartupStatus {
-  if (booting) return { text: "Starte LimoLauncher …" };
-  const v = up.availableVersion;
+  if (booting) return { text: t("start.booting") };
+  const v = up.availableVersion ?? "";
   switch (up.phase) {
     case "checking":
-      return { text: "Suche nach Updates …" };
+      return { text: t("start.checking") };
     case "available":
-      return { text: `Update ${v} gefunden` };
+      return { text: t("start.found", { v }) };
     case "downloading": {
       const total = up.progress?.total;
       const pct = total ? Math.min(100, Math.round(((up.progress?.downloaded ?? 0) / total) * 100)) : undefined;
-      return { text: `Update ${v} wird heruntergeladen${pct !== undefined ? ` … ${pct} %` : " …"}`, progress: pct };
+      return { text: pct !== undefined ? t("start.downloadingPct", { v, pct }) : t("start.downloading", { v }), progress: pct };
     }
     case "ready":
-      return { text: "Update wird vorbereitet …" };
+      return { text: t("start.preparing") };
     case "installing":
-      return { text: "Update wird installiert – LimoLauncher startet gleich neu …" };
+      return { text: t("start.installing") };
     case "error":
-      return { text: "Updates sind gerade nicht erreichbar – LimoLauncher startet trotzdem …" };
+      return { text: t("start.error") };
     case "up-to-date":
-      return { text: "Alles aktuell" };
+      return { text: t("start.upToDate") };
     default:
-      return { text: "Willkommen zurück" };
+      return { text: t("start.welcome") };
   }
 }
 

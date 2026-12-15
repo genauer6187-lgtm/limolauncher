@@ -1,8 +1,13 @@
 import { getKV, type KV } from "./storage";
+import { isLanguage, t, type LanguageSetting } from "../i18n";
+import { DEFAULT_LAYOUT, sanitizeLayout, type Layout } from "./layout";
+import { HEX, isTheme, type ThemeId } from "./theme";
 
 export interface Settings {
-  language: "de";
-  theme: "dark";
+  language: LanguageSetting;
+  theme: ThemeId;
+  accent: string; // eigene Akzentfarbe (#rrggbb) oder leer = Farbe des Schemas
+  layout: Layout;
   ramMinMb: number;
   ramMaxMb: number;
   javaPath: string; // leer = "java" aus dem PATH
@@ -17,8 +22,10 @@ export const RAM_LIMITS = { minMb: 512, maxMb: 65536, step: 256 } as const;
 export const RES_LIMITS = { minW: 640, maxW: 7680, minH: 480, maxH: 4320 } as const;
 
 export const DEFAULT_SETTINGS: Settings = {
-  language: "de",
-  theme: "dark",
+  language: "auto",
+  theme: "neon",
+  accent: "",
+  layout: DEFAULT_LAYOUT,
   ramMinMb: 1024,
   ramMaxMb: 4096,
   javaPath: "",
@@ -29,7 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   updates: { autoCheck: true, autoDownload: true, installOnStart: true, schema: 2 },
 };
 
-export type SettingsErrors = Partial<Record<"ramMinMb" | "ramMaxMb" | "javaPath" | "dataDir" | "msClientId" | "width" | "height", string>>;
+export type SettingsErrors = Partial<Record<"ramMinMb" | "ramMaxMb" | "javaPath" | "dataDir" | "msClientId" | "accent" | "width" | "height", string>>;
 
 const ABSOLUTE = /^(?:[A-Za-z]:[\\/]|\\\\|\/)/;
 const FORBIDDEN = /[\u0000-\u001f<>"|?*]/;
@@ -39,10 +46,10 @@ const PARENT = /(?:^|[\\/])\.\.(?:[\\/]|$)/;
 /** Leerer Pfad = Standard. Sonst: absolut, ohne `..` und ohne Sonderzeichen. */
 export function validatePath(p: string): string | null {
   if (p === "") return null;
-  if (p.length > 260) return "Pfad ist zu lang (max. 260 Zeichen).";
-  if (!ABSOLUTE.test(p)) return "Bitte einen absoluten Pfad angeben (z. B. C:\\…).";
-  if (PARENT.test(p)) return "Der Pfad darf keine „..“-Segmente enthalten.";
-  if (FORBIDDEN.test(p)) return "Der Pfad enthält unzulässige Zeichen.";
+  if (p.length > 260) return t("val.pathLong");
+  if (!ABSOLUTE.test(p)) return t("val.pathAbs");
+  if (PARENT.test(p)) return t("val.pathParent");
+  if (FORBIDDEN.test(p)) return t("val.pathChars");
   return null;
 }
 
@@ -50,20 +57,21 @@ export function validateSettings(s: Settings): SettingsErrors {
   const e: SettingsErrors = {};
   const int = Number.isInteger;
   if (!int(s.ramMinMb) || s.ramMinMb < RAM_LIMITS.minMb || s.ramMinMb > RAM_LIMITS.maxMb)
-    e.ramMinMb = `Mindest-RAM: ${RAM_LIMITS.minMb}–${RAM_LIMITS.maxMb} MB.`;
+    e.ramMinMb = t("val.ramMin", { min: RAM_LIMITS.minMb, max: RAM_LIMITS.maxMb });
   if (!int(s.ramMaxMb) || s.ramMaxMb < 1024 || s.ramMaxMb > RAM_LIMITS.maxMb)
-    e.ramMaxMb = `Maximaler RAM: 1024–${RAM_LIMITS.maxMb} MB.`;
+    e.ramMaxMb = t("val.ramMax", { max: RAM_LIMITS.maxMb });
   if (!e.ramMinMb && !e.ramMaxMb && s.ramMinMb > s.ramMaxMb)
-    e.ramMinMb = "Der Mindest-RAM darf den maximalen RAM nicht überschreiten.";
+    e.ramMinMb = t("val.ramOrder");
   e.javaPath = validatePath(s.javaPath) ?? undefined;
   if (!e.javaPath && s.javaPath && !/(?:^|[\\/])javaw?(?:\.exe)?$/i.test(s.javaPath))
-    e.javaPath = "Der Pfad muss auf java.exe oder javaw.exe zeigen.";
+    e.javaPath = t("val.javaExe");
   e.dataDir = validatePath(s.dataDir) ?? undefined;
-  if (s.msClientId && !GUID.test(s.msClientId)) e.msClientId = "Die Client-ID ist eine GUID, z. B. 0b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0.";
+  if (s.msClientId && !GUID.test(s.msClientId)) e.msClientId = t("val.guid");
+  if (s.accent && !HEX.test(s.accent)) e.accent = t("val.accent");
   if (!int(s.resolution.width) || s.resolution.width < RES_LIMITS.minW || s.resolution.width > RES_LIMITS.maxW)
-    e.width = `Breite: ${RES_LIMITS.minW}–${RES_LIMITS.maxW}.`;
+    e.width = t("val.width", { min: RES_LIMITS.minW, max: RES_LIMITS.maxW });
   if (!int(s.resolution.height) || s.resolution.height < RES_LIMITS.minH || s.resolution.height > RES_LIMITS.maxH)
-    e.height = `Höhe: ${RES_LIMITS.minH}–${RES_LIMITS.maxH}.`;
+    e.height = t("val.height", { min: RES_LIMITS.minH, max: RES_LIMITS.maxH });
   return Object.fromEntries(Object.entries(e).filter(([, v]) => v)) as SettingsErrors;
 }
 
@@ -80,8 +88,10 @@ export function sanitizeSettings(raw: unknown): Settings {
   const upd = obj(r.updates);
   const lastChecked = typeof upd.lastCheckedAt === "number" && Number.isFinite(upd.lastCheckedAt) ? upd.lastCheckedAt : undefined;
   const merged: Settings = {
-    language: "de",
-    theme: "dark",
+    language: r.language === "auto" || isLanguage(r.language) ? r.language : d.language,
+    theme: isTheme(r.theme) ? r.theme : d.theme,
+    accent: typeof r.accent === "string" && HEX.test(r.accent) ? r.accent.toLowerCase() : "",
+    layout: sanitizeLayout(r.layout),
     ramMinMb: num(r.ramMinMb, d.ramMinMb),
     ramMaxMb: num(r.ramMaxMb, d.ramMaxMb),
     javaPath: str(r.javaPath, d.javaPath),

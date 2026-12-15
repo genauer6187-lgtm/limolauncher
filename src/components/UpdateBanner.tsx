@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { ProgressBar, formatMb } from "./ui";
 import type { UpdateController, UpdateState } from "../services/updater";
 
@@ -11,61 +12,52 @@ interface Props {
 /** Dezenter Hinweis oben im Inhaltsbereich; Prüfungsfehler (offline/Timeout) bleiben bewusst unsichtbar und stehen nur unter Einstellungen. */
 export function UpdateBanner({ state, controller, onRestart, onOpenAbout }: Props) {
   if (!controller || state.dismissed) return null;
-  const v = state.availableVersion;
+  const v = state.availableVersion ?? "";
   const total = state.progress?.total;
   const pct = total ? ((state.progress?.downloaded ?? 0) / total) * 100 : undefined;
 
   if (state.phase === "available")
     return (
       <div className="banner" role="status">
-        <div className="banner-text">
-          <strong>Update {v} verfügbar</strong>
-          <span>Du nutzt Version {state.currentVersion}.</span>
-        </div>
+        <div className="banner-text"><strong>{t("ub.available", { v })}</strong><span>{t("ub.youUse", { cur: state.currentVersion })}</span></div>
         <div className="banner-actions">
-          <button className="btn btn-primary" onClick={() => void controller.download()}>Herunterladen</button>
-          <button className="btn btn-secondary" onClick={onOpenAbout}>Release Notes</button>
-          <button className="btn btn-ghost" onClick={() => controller.dismiss()}>Später</button>
+          <button className="btn btn-primary" onClick={() => void controller.download()}>{t("ub.download")}</button>
+          <button className="btn btn-secondary" onClick={onOpenAbout}>{t("ub.notes")}</button>
+          <button className="btn btn-ghost" onClick={() => controller.dismiss()}>{t("common.later")}</button>
         </div>
       </div>
     );
   if (state.phase === "downloading")
     return (
       <div className="banner" role="status">
-        <div className="banner-text">
-          <strong>Update {v} wird heruntergeladen …</strong>
-          <span>{total ? `${formatMb(state.progress?.downloaded ?? 0)} von ${formatMb(total)}` : formatMb(state.progress?.downloaded ?? 0)}</span>
-        </div>
-        <ProgressBar value={pct} label="Download-Fortschritt des Launcher-Updates" />
+        <div className="banner-text"><strong>{t("ub.dlTitle", { v })}</strong><span>{total ? `${formatMb(state.progress?.downloaded ?? 0)} / ${formatMb(total)}` : formatMb(state.progress?.downloaded ?? 0)}</span></div>
+        <ProgressBar value={pct} label={t("ub.dlAria")} />
       </div>
     );
   if (state.phase === "ready")
     return (
       <div className="banner banner-ok" role="status">
-        <div className="banner-text">
-          <strong>Update bereit — zum Installieren neu starten</strong>
-          <span>Version {v} ist heruntergeladen und die Signatur geprüft.</span>
-        </div>
+        <div className="banner-text"><strong>{t("ub.ready")}</strong><span>{t("ub.readySub", { v })}</span></div>
         <div className="banner-actions">
-          <button className="btn btn-primary" onClick={onRestart}>Neu starten und installieren</button>
-          <button className="btn btn-ghost" onClick={() => controller.dismiss()}>Später</button>
+          <button className="btn btn-primary" onClick={onRestart}>{t("ub.restart")}</button>
+          <button className="btn btn-ghost" onClick={() => controller.dismiss()}>{t("common.later")}</button>
         </div>
       </div>
     );
   if (state.phase === "installing")
     return (
       <div className="banner" role="status">
-        <div className="banner-text"><strong>Update wird installiert …</strong><span>LimoLauncher startet gleich neu.</span></div>
-        <ProgressBar label="Installation läuft" />
+        <div className="banner-text"><strong>{t("ub.installing")}</strong><span>{t("ub.installingSub")}</span></div>
+        <ProgressBar label={t("ub.installAria")} />
       </div>
     );
   if (state.phase === "error" && state.error && ["download", "signature", "install"].includes(state.error.kind))
     return (
       <div className="banner banner-err" role="alert">
-        <div className="banner-text"><strong>Update fehlgeschlagen</strong><span>{state.error.message}</span></div>
+        <div className="banner-text"><strong>{t("ub.failed")}</strong><span>{state.error.message}</span></div>
         <div className="banner-actions">
-          <button className="btn btn-secondary" onClick={() => void controller.check()}>Erneut prüfen</button>
-          <button className="btn btn-ghost" onClick={() => controller.dismiss()}>Schließen</button>
+          <button className="btn btn-secondary" onClick={() => void controller.check()}>{t("ub.recheck")}</button>
+          <button className="btn btn-ghost" onClick={() => controller.dismiss()}>{t("common.close")}</button>
         </div>
       </div>
     );

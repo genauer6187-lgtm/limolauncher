@@ -1,5 +1,6 @@
 import { getKV, type KV } from "./storage";
 import type { Profile } from "./launcher";
+import { t } from "../i18n";
 
 export interface Instance {
   id: string; // Ordnername (a–z, 0–9, -), gleichzeitig Schlüssel im Instanzordner
@@ -22,10 +23,10 @@ export function slugify(name: string, taken: Iterable<string>): string {
 
 export function validateInstanceName(name: string, existing: Instance[]): string | null {
   const n = name.trim();
-  if (!n) return "Bitte einen Namen eingeben.";
-  if (n.length > 40) return "Der Name darf höchstens 40 Zeichen lang sein.";
-  if (FORBIDDEN.test(n)) return "Der Name enthält unzulässige Zeichen.";
-  if (existing.some((i) => i.name.toLowerCase() === n.toLowerCase())) return "Eine Instanz mit diesem Namen gibt es schon.";
+  if (!n) return t("inst.errEmpty");
+  if (n.length > 40) return t("inst.errLong");
+  if (FORBIDDEN.test(n)) return t("inst.errChars");
+  if (existing.some((i) => i.name.toLowerCase() === n.toLowerCase())) return t("inst.errDup");
   return null;
 }
 

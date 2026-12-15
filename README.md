@@ -6,6 +6,11 @@ Eigener Minecraft-Java-Launcher für Windows 10/11 (x64) – Tauri 2 + React + T
 
 | Bereich | Stand |
 |---|---|
+| Sprachen: Deutsch, English, Русский, Español, Français (automatisch nach Systemsprache) | ✔ |
+| Farbschemas (Neon-Grün, Ozean, Ender-Violett, Lava) und eigene Akzentfarbe | ✔ |
+| Oberfläche selbst gestalten: Bereiche und Menüpunkte verschieben, aus-/einblenden, zurücksetzen | ✔ |
+| Startbildschirm im Discord-Stil (sucht sofort nach Updates, installiert sie, zeigt Tipps) | ✔ |
+| Besitz von Minecraft nur über die Microsoft-Anmeldung bestätigt (inkl. Lizenzabfrage, Knopf „Besitz jetzt prüfen“) | ✔ Code + Tests · wartet auf Freigabe der Client-ID |
 | Desktopfenster (1480×900, min. 1120×700), Branding, Icons aus dem Asset-Paket | ✔ |
 | Navigation, Dialoge, Statusleiste, Zustände (leer, offline, Fehler, „Noch nicht verfügbar“) | ✔ |
 | Einstellungen (RAM mit Grenzen, Java-Pfad, Speicherort, Auflösung) – persistent, validiert | ✔ |
