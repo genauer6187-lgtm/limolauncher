@@ -158,6 +158,25 @@ struct GameState {
     tail: Option<String>,
 }
 
+/// Frische Minecraft-Sitzung aus dem gespeicherten Refresh-Token (rotiert bei jeder Nutzung). Dabei bestätigt Microsoft den Besitz von Minecraft.
+async fn fresh_session(client_id: &str) -> Result<auth::McSession, String> {
+    let http = auth::client()?;
+    let rt = secret::get(RT_TOKEN).ok_or("AUTH:Bitte melde dich an.")?;
+    let tokens = auth::refresh(&http, client_id, &rt).await.map_err(|e| format!("AUTH:{e}"))?;
+    if let Some(new_rt) = &tokens.refresh_token {
+        let _ = secret::set(RT_TOKEN, new_rt);
+    }
+    auth::minecraft_login(&http, &tokens.access_token).await
+}
+
+/// Prüft jetzt aktiv, ob das angemeldete Konto Minecraft: Java Edition besitzt (Antwort der Minecraft-Dienste).
+#[tauri::command]
+async fn ms_verify(client_id: String) -> Result<auth::Profile, String> {
+    check_client_id(&client_id)?;
+    let s = fresh_session(&client_id).await?;
+    Ok(auth::Profile { name: s.name, uuid: s.uuid })
+}
+
 #[tauri::command]
 async fn launch_game(app: AppHandle, state: State<'_, AppState>, data_dir: Option<String>, client_id: String, params: launch::LaunchParams) -> Result<(), String> {
     check_client_id(&client_id)?;
@@ -166,13 +185,7 @@ async fn launch_game(app: AppHandle, state: State<'_, AppState>, data_dir: Optio
         return Err("Minecraft läuft bereits.".into());
     }
     // frische Sitzung aus dem gespeicherten Refresh-Token; der Token rotiert bei jeder Nutzung
-    let http = auth::client()?;
-    let rt = secret::get(RT_TOKEN).ok_or("AUTH:Bitte melde dich an.")?;
-    let tokens = auth::refresh(&http, &client_id, &rt).await.map_err(|e| format!("AUTH:{e}"))?;
-    if let Some(new_rt) = &tokens.refresh_token {
-        let _ = secret::set(RT_TOKEN, new_rt);
-    }
-    let session = auth::minecraft_login(&http, &tokens.access_token).await?;
+    let session = fresh_session(&client_id).await?;
     let prep = launch::prepare(&paths, &mc::Env::current(), &params, &launch::Auth { name: session.name, uuid: session.uuid, access_token: session.access_token })?;
     // Diagnose: Startbefehl ohne Token ablegen (hilft bei Fehlersuche, enthält nie Geheimnisse)
     let _ = std::fs::write(prep.game_dir.join("logs").join("limolauncher-command.txt"), launch::redacted_command(&prep));
@@ -203,7 +216,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![detect_java, list_installed, install_version, cancel_install, ms_login_start, ms_login_finish, ms_login_cancel, ms_has_session, ms_logout, launch_game, game_running])
+        .invoke_handler(tauri::generate_handler![detect_java, list_installed, install_version, cancel_install, ms_login_start, ms_login_finish, ms_login_cancel, ms_has_session, ms_logout, ms_verify, launch_game, game_running])
         .run(tauri::generate_context!())
         .expect("LimoLauncher konnte nicht gestartet werden");
 }
